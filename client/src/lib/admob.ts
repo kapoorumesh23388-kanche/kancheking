@@ -14,7 +14,7 @@ import { Capacitor } from "@capacitor/core";
 // Master switch. Leave false for real ads. Set to true to force Google's
 // TEST ads everywhere (handy while you test on your own phone, so you never
 // risk clicking a real ad).
-export const USE_TEST_ADS = false;
+export const USE_TEST_ADS = true;
 
 // Real Kanche King ad units (AdMob console -> Apps -> Kancheking -> Ad units).
 const REAL_AD_UNITS = {
