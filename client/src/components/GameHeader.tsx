@@ -3,6 +3,7 @@ import SoundThemeSelector from "@/components/SoundThemeSelector";
 import { switchBGM, startBGM, stopBGM, isBGMEnabled, initAudioSettings, setMasterVolume, setSfxEnabled, setMusicEnabledFlag, playSfxMarbleClick, type BGMTheme } from "@/lib/soundSystem";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
+import { isInGamePath, requestLeave } from "@/lib/leaveGuard";
 import { useState, useRef, useEffect } from "react";
 import { getTotalMarbles, syncWalletFromServer } from "@/lib/marbleStorage";
 import {
@@ -88,6 +89,11 @@ export default function GameHeader() {
   const showBackButton = location !== "/";
 
   const handleBack = () => {
+    // During a live game, ask before leaving (the dialog is in ExitConfirm.tsx).
+    if (isInGamePath(location)) {
+      requestLeave(() => window.history.back());
+      return;
+    }
     window.history.back();
   };
 
