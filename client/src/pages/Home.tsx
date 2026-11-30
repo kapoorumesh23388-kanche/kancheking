@@ -181,7 +181,7 @@ export default function Home() {
           {/* Game Logo */}
           <div className="flex justify-center mb-3 md:mb-5">
             <img
-              src="/favicon.png"
+              src="/kanche-logo.webp"
               alt="Kanche King Logo"
               style={{
                 width: 'clamp(72px, 18vw, 120px)',
@@ -189,18 +189,18 @@ export default function Home() {
                 borderRadius: 24,
                 objectFit: 'cover',
                 display: 'block',
-                boxShadow: '0 0 30px rgba(0,217,255,0.5), 0 0 60px rgba(233,30,140,0.3)',
+                boxShadow: '0 0 40px rgba(43,211,107,0.55), 0 0 70px rgba(245,184,46,0.25)',
               }}
             />
           </div>
 
           <h1
-            className={`${language !== 'en' ? 'text-4xl md:text-7xl leading-tight' : 'text-3xl md:text-6xl'} font-bold mb-2 md:mb-3 bg-gradient-to-r from-[#00D9FF] via-[#E91E8C] to-[#00D9FF] bg-clip-text text-transparent neon-text-cyan lang-${language}`}
+            className={`${language !== 'en' ? 'text-4xl md:text-7xl leading-tight' : 'text-3xl md:text-6xl'} font-bold mb-2 md:mb-3 bg-gradient-to-b from-[#FFE28A] via-[#F5B82E] to-[#E0A216] bg-clip-text text-transparent neon-text-cyan lang-${language}`}
             lang={language}
           >
             {t('appTitle', language)}
           </h1>
-          <p className={`${language !== 'en' ? 'text-lg md:text-3xl leading-relaxed' : 'text-sm md:text-2xl'} text-[#00D9FF]/90 mb-3 md:mb-8 lang-${language}`} lang={language}>
+          <p className={`${language !== 'en' ? 'text-lg md:text-3xl leading-relaxed' : 'text-sm md:text-2xl'} text-white/85 mb-3 md:mb-8 lang-${language}`} lang={language}>
             {t('appSubtitle', language)}
           </p>
           
@@ -236,7 +236,7 @@ export default function Home() {
         <div className="flex flex-col items-center gap-3 w-full">
           <Link href="/kanchey-king" className="w-full flex justify-center">
             <Button
-              className={`bg-gradient-to-r from-[#00D9FF] to-[#E91E8C] hover:from-[#00D9FF]/90 hover:to-[#E91E8C]/90 text-white px-6 md:px-15 py-3 md:py-8 font-bold rounded-full shadow-[0_5px_20px_rgba(0,217,255,0.3)] hover:shadow-[0_8px_25px_rgba(0,217,255,0.4)] hover:-translate-y-1 transition-all uppercase tracking-wider flex items-center justify-center gap-2 md:gap-3 h-12 md:h-24 text-sm md:text-3xl lang-${language}`}
+              className={`bg-gradient-to-r from-[#F5B82E] to-[#2BD36B] hover:from-[#F5B82E]/90 hover:to-[#2BD36B]/90 text-[#1a1204] px-6 md:px-15 py-3 md:py-8 font-bold rounded-full shadow-[0_5px_20px_rgba(0,217,255,0.3)] hover:shadow-[0_8px_25px_rgba(0,217,255,0.4)] hover:-translate-y-1 transition-all uppercase tracking-wider flex items-center justify-center gap-2 md:gap-3 h-12 md:h-24 text-sm md:text-3xl lang-${language}`}
               data-testid="button-start-game"
               lang={language}
             >

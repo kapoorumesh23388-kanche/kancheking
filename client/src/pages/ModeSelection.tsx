@@ -33,11 +33,11 @@ export default function ModeSelection() {
       <div className="container max-w-7xl mx-auto px-5">
         <div className="text-center mb-10">
           <h2
-            className="text-4xl md:text-5xl font-bold text-[#00E5FF] drop-shadow-[0_0_10px_rgba(0,217,255,0.5)] mb-3"
+            className="text-4xl md:text-5xl font-bold text-[#FFE28A] drop-shadow-[0_0_14px_rgba(245,184,46,0.45)] mb-3"
           >
             {t("chooseGameMode")}
           </h2>
-          <p className="text-lg md:text-xl text-[#C8E6F0]">
+          <p className="text-lg md:text-xl text-white/85">
             {t("selectHowToPlay")}
           </p>
           {isGuest && (
@@ -74,6 +74,7 @@ export default function ModeSelection() {
 
           <Link href="/tournament" onClick={handleLockedMode}>
             <ModeCard
+              featured
               icon="🏆"
               title={t("tournament")}
               description={isGuest ? "Requires a free profile" : t("tournamentEntryBarrier")}

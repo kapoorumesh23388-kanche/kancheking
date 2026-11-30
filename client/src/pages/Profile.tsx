@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import AdsPreferenceCard from "@/components/AdsPreferenceCard";
 import AnimatedPlayerAvatar from "@/components/AnimatedPlayerAvatar";
 import InviteFriendsCard from "@/components/InviteFriendsCard";
+import HelpFeedbackCard from "@/components/HelpFeedbackCard";
 
 export default function Profile() {
   const { toast } = useToast();
@@ -393,6 +394,9 @@ export default function Profile() {
 
             {/* Invite friends + referral stats */}
             <InviteFriendsCard />
+
+            {/* Tour replay + feedback */}
+            <HelpFeedbackCard />
 
             {/* Ads Preference */}
             <AdsPreferenceCard

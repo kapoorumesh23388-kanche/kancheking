@@ -36,6 +36,9 @@ import SplashScreen from "@/components/SplashScreen";
 import JoinInvite from "@/pages/JoinInvite";
 import { initAdMob, preloadInterstitial } from "@/lib/admob";
 import { initAppLinks } from "@/lib/appLinks";
+import WelcomeTour from "@/components/WelcomeTour";
+import ExitConfirm from "@/components/ExitConfirm";
+import GameBackdrop from "@/components/GameBackdrop";
 
 // Paths that must be reachable WITHOUT the email-OTP onboarding wall.
 // Google's AdSense reviewer/crawler visits these as a logged-out visitor —
@@ -123,8 +126,11 @@ function AppContent({ needsOnboarding }: { needsOnboarding: boolean }) {
 
   return (
     <>
+      <GameBackdrop />
       {showHeader && <GameHeader />}
       <Toaster />
+      <WelcomeTour needsOnboarding={needsOnboarding} />
+      <ExitConfirm />
       <Router needsOnboarding={needsOnboarding} />
       <ChallengePopup
         challenge={pendingChallenge}
