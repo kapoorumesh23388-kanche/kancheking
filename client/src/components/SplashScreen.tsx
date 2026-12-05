@@ -8,6 +8,9 @@
 // Whichever finishes later decides when onComplete() fires, so a slow
 // connection never drops the player onto a half-loaded screen.
 // See App.tsx for how it is wired in before the normal onboarding/home flow.
+//
+// SplashView is only the picture (no timers). PostLoginSplash.tsx reuses it for
+// the short "loading" moment right after a player signs in.
 import { useEffect, useState } from "react";
 
 interface SplashScreenProps {
@@ -26,20 +29,7 @@ const MARBLES = [
   { l: 6, t: 40, s: 18, c: "#ffe9a6,#e0a216", d: 0.9 },
 ];
 
-export default function SplashScreen({ onComplete, isAppReady, minDurationMs = 5000 }: SplashScreenProps) {
-  const [minTimeElapsed, setMinTimeElapsed] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setMinTimeElapsed(true), minDurationMs);
-    return () => clearTimeout(timer);
-  }, [minDurationMs]);
-
-  useEffect(() => {
-    if (minTimeElapsed && isAppReady) {
-      onComplete();
-    }
-  }, [minTimeElapsed, isAppReady, onComplete]);
-
+export function SplashView() {
   return (
     <div
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden text-center"
@@ -103,4 +93,21 @@ export default function SplashScreen({ onComplete, isAppReady, minDurationMs = 5
       </div>
     </div>
   );
+}
+
+export default function SplashScreen({ onComplete, isAppReady, minDurationMs = 2500 }: SplashScreenProps) {
+  const [minTimeElapsed, setMinTimeElapsed] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setMinTimeElapsed(true), minDurationMs);
+    return () => clearTimeout(timer);
+  }, [minDurationMs]);
+
+  useEffect(() => {
+    if (minTimeElapsed && isAppReady) {
+      onComplete();
+    }
+  }, [minTimeElapsed, isAppReady, onComplete]);
+
+  return <SplashView />;
 }

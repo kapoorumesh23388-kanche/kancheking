@@ -38,6 +38,11 @@ import { initAdMob, preloadInterstitial } from "@/lib/admob";
 import { initAppLinks } from "@/lib/appLinks";
 import WelcomeTour from "@/components/WelcomeTour";
 import ExitConfirm from "@/components/ExitConfirm";
+import PlayTimeTracker from "@/components/PlayTimeTracker";
+import BottomNav from "@/components/BottomNav";
+import PostLoginSplash from "@/components/PostLoginSplash";
+import Winners from "@/pages/Winners";
+import AdminLucky from "@/pages/AdminLucky";
 import GameBackdrop from "@/components/GameBackdrop";
 
 // Paths that must be reachable WITHOUT the email-OTP onboarding wall.
@@ -51,7 +56,7 @@ import GameBackdrop from "@/components/GameBackdrop";
 // "/" is included because it's the page most likely to be crawled first —
 // without it, every anonymous visit (crawler or a genuinely new player)
 // was replaced by the bare signup wall instead of the actual homepage.
-const PUBLIC_PATHS = ["/", "/about", "/blog", "/terms", "/privacy", "/join"];
+const PUBLIC_PATHS = ["/", "/about", "/blog", "/terms", "/privacy", "/join", "/winners"];
 
 function isPublicPath(path: string): boolean {
   // exact match ("/blog") or nested match ("/blog/some-post-id")
@@ -71,6 +76,8 @@ function Router({ needsOnboarding }: { needsOnboarding: boolean }) {
       <Route path="/" component={Home} />
       <Route path="/onboarding" component={OnboardingProfile} />
       <Route path="/join" component={JoinInvite} />
+      <Route path="/winners" component={Winners} />
+      <Route path="/admin/lucky" component={AdminLucky} />
       <Route path="/kanchey-king" component={KancheyKing} />
       <Route path="/modes" component={ModeSelection} />
       <Route path="/game-modes" component={GameModes} />
@@ -120,6 +127,9 @@ function AppContent({ needsOnboarding }: { needsOnboarding: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Signed-in players see the new game Home at "/", which has its own top bar.
+  const onGameHome = location === "/" && !needsOnboarding && !!localStorage.getItem("userId");
+
   // Show the header even for logged-out visitors, as long as they're on
   // a public path — otherwise a crawler landing on /blog sees a bare page.
   const showHeader = !needsOnboarding || isPublicPath(location);
@@ -127,11 +137,14 @@ function AppContent({ needsOnboarding }: { needsOnboarding: boolean }) {
   return (
     <>
       <GameBackdrop />
-      {showHeader && <GameHeader />}
+      {showHeader && <GameHeader hideBar={onGameHome} />}
       <Toaster />
       <WelcomeTour needsOnboarding={needsOnboarding} />
       <ExitConfirm />
+      <PlayTimeTracker />
+      <PostLoginSplash />
       <Router needsOnboarding={needsOnboarding} />
+      <BottomNav />
       <ChallengePopup
         challenge={pendingChallenge}
         onAccept={() => respondToChallenge(true)}

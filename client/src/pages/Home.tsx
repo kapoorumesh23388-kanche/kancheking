@@ -9,6 +9,7 @@ import { t, LANGUAGES, getMarbleName, type Language } from "@/lib/translations";
 import { Volume2, VolumeX } from "lucide-react";
 import { checkAndClaimDailyLoginBonus, initializeDailyRewards } from "@/lib/rewardsStorage";
 import { syncWalletFromServer } from "@/lib/marbleStorage";
+import GameHome from "@/pages/GameHome";
 
 export default function Home() {
   const { language, setLanguage } = useLanguage();
@@ -155,6 +156,21 @@ export default function Home() {
 
     return () => window.removeEventListener("socialLinksUpdated", updateSocial);
   }, []);
+
+  // Signed-in players get the game-style Home (modes, More Games tab).
+  // Everyone else (visitors, search crawlers, guests) keeps the landing page below.
+  if (isLoggedIn) {
+    return (
+      <GameHome
+        playerName={playerName}
+        playerImage={playerImage}
+        marbles={playerMarbles}
+        points={playerRewardPoints}
+        isMusicPlaying={isMusicPlaying}
+        onToggleMusic={toggleMusic}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen pt-8 md:pt-20 pb-8 md:pb-20 flex flex-col">

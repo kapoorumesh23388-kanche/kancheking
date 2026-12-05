@@ -255,6 +255,14 @@ export default function Admin() {
               <Newspaper className="w-4 h-4" /> Blog
             </Button>
             <Button
+              variant="outline"
+              onClick={() => setLocation("/admin/lucky")}
+              className="gap-2"
+              data-testid="button-lucky-winner"
+            >
+              🎁 Lucky Winner
+            </Button>
+            <Button
               variant="destructive"
               onClick={handleLogout}
               className="gap-2"

@@ -144,6 +144,7 @@ export default function OnboardingProfile() {
         if (pendingRoom) {
           navigate(`/game/friend-join?code=${encodeURIComponent(pendingRoom)}`);
         } else {
+          try { sessionStorage.setItem("kk_post_login", "1"); } catch { /* ignore */ }
           navigate("/");
         }
       }
@@ -227,6 +228,7 @@ export default function OnboardingProfile() {
       if (pendingRoom) {
         navigate(`/game/friend-join?code=${encodeURIComponent(pendingRoom)}`);
       } else {
+        try { sessionStorage.setItem("kk_post_login", "1"); } catch { /* ignore */ }
         navigate("/");
       }
     } catch (error) {

@@ -1,7 +1,16 @@
 import ModeCard from "@/components/ModeCard";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import { useEffect } from "react";
 
 export default function KancheyKing() {
+  const [, setLocation] = useLocation();
+  // Signed-in players now start from the game Home, which has the game tabs.
+  const isPlayer = !!localStorage.getItem("userId");
+  useEffect(() => {
+    if (isPlayer) setLocation("/", { replace: true });
+  }, [isPlayer, setLocation]);
+  if (isPlayer) return null;
+
   return (
     <div className="min-h-screen pt-20 pb-10">
       <div className="container max-w-7xl mx-auto px-5">

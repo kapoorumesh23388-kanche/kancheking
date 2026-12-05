@@ -71,7 +71,8 @@ export default function WelcomeTour({ needsOnboarding }: { needsOnboarding: bool
 
   // First visit to the mode list.
   useEffect(() => {
-    if (needsOnboarding || location !== "/modes") return;
+    const isPlayerHome = location === "/" && !!localStorage.getItem("userId");
+    if (needsOnboarding || (location !== "/modes" && !isPlayerHome)) return;
     let seen = false;
     try {
       seen = localStorage.getItem(SEEN_KEY) === "1";

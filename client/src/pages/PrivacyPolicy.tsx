@@ -64,6 +64,8 @@ export default function PrivacyPolicy() {
                     <li>Anything you type into feedback, support, or in-game chat messages</li>
                     <li><strong>Voice chat</strong> — during a multiplayer match, if you allow microphone access, your voice is sent live to your opponent. We do not record or store voice conversations.</li>
                     <li>If you join through a friend's invite link, we remember who invited you, so that both of you can receive bonus marbles</li>
+                    <li><strong>Active play time</strong> — we count the minutes you actively play each day, only to run the Weekly Lucky Winner giveaway</li>
+                    <li><strong>Winners</strong> — if you win the Weekly Lucky Winner draw, your display name and Player ID are shown publicly on the Winners page, and we use your account email to contact you about your gift</li>
                   </ul>
                 </div>
                 <div>

@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { generateOTP, sendLoginOTPEmail, verifyLoginOTP, sendAdminNotificationEmail, sendRedeemOTPEmail, verifyRedeemOTP, sendVoucherEmail } from "./emailService";
 import { pickAffiliatedOffer } from "./cuelinksClient";
 import { handleNewConnection } from "./ws-manager";
+import { registerLuckyRoutes, createAdminToken } from "./lucky";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // --- Brand Vouchers: shared helper ---
@@ -1831,6 +1832,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Weekly Lucky Winner (play-time tracking, draw, admin endpoints)
+  registerLuckyRoutes(app);
+
   app.post("/api/admin/login", async (req, res) => {
     try {
       const { adminId, password } = req.body;
@@ -1844,7 +1848,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Invalid credentials" });
       }
 
-      const token = `admin-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+      const token = createAdminToken(adminId);
       res.json({ success: true, token, adminId });
     } catch (error) {
       console.error("Admin login error:", error);
@@ -2003,7 +2007,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Invalid OTP" });
       }
 
-      const token = `admin-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+      const token = createAdminToken(adminId);
       res.json({ success: true, token, adminId });
     } catch (error) {
       console.error("Verify OTP error:", error);
@@ -2074,7 +2078,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Invalid OTP" });
       }
 
-      const token = `admin-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+      const token = createAdminToken(adminId);
       res.json({ success: true, token, adminId });
     } catch (error) {
       console.error("Verify admin email OTP error:", error);

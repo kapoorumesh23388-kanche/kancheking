@@ -16,10 +16,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 // Game icon removed - using emoji instead
 
-export default function GameHeader() {
+export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
   const [location, setLocation] = useLocation();
   const [showProfile, setShowProfile] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+
+  // The new Home has its own top bar; its settings button asks this header to open the settings dialog.
+  useEffect(() => {
+    const open = () => setShowSettings(true);
+    window.addEventListener("kk:open-settings", open);
+    return () => window.removeEventListener("kk:open-settings", open);
+  }, []);
   const [showGameInfo, setShowGameInfo] = useState(false);
   const [playerName, setPlayerName] = useState(() => localStorage.getItem("playerDisplayName") || "Rajesh Kumar");
   const [profilePic, setProfilePic] = useState<string | null>(() => localStorage.getItem("playerProfileImageUpdate"));
@@ -149,7 +156,7 @@ export default function GameHeader() {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 bg-[#0d0416]/85 backdrop-blur-lg z-50 border-b border-[#00D9FF]/20">
+      <header className={`fixed top-0 left-0 right-0 bg-[#0d0416]/85 backdrop-blur-lg z-50 border-b border-[#00D9FF]/20 ${hideBar ? "hidden" : ""}`}>
         <div className="flex justify-between items-center px-5 py-3">
           <div className="flex gap-2 items-center">
             <Button

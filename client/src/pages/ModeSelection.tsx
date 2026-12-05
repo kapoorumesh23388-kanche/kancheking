@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import { useAdMobBanner } from "@/hooks/useAdMobBanner";
+import { useEffect } from "react";
 
 export default function ModeSelection() {
   const { t } = useLanguage();
@@ -10,7 +11,12 @@ export default function ModeSelection() {
   const { toast } = useToast();
   const isGuest = localStorage.getItem("isGuest") === "true";
   // Native AdMob banner (Android app only); reserves space so it never covers cards.
-  const bannerSpace = useAdMobBanner(true);
+  // Signed-in players now use the game Home at "/"; this page stays for guests.
+  const isPlayer = !!localStorage.getItem("userId");
+  const bannerSpace = useAdMobBanner(!isPlayer);
+  useEffect(() => {
+    if (isPlayer) setLocation("/", { replace: true });
+  }, [isPlayer, setLocation]);
 
   // Guest players (Play as Guest, no account) can only play against the
   // AI — every other mode needs a real profile, since they all involve
@@ -27,6 +33,8 @@ export default function ModeSelection() {
     localStorage.removeItem("playerDisplayName");
     setLocation("/onboarding");
   };
+
+  if (isPlayer) return null;
 
   return (
     <div className="min-h-screen pt-20 pb-10" style={{ paddingBottom: 40 + bannerSpace }}>
@@ -95,6 +103,15 @@ export default function ModeSelection() {
               icon="📊"
               title={t("leaderboard")}
               description={isGuest ? "Requires a free profile" : t("stats")}
+            />
+          </Link>
+
+          <Link href="/winners">
+            <ModeCard
+              featured
+              icon="🎁"
+              title="Lucky Winner"
+              description="Play daily, win a weekly gift"
             />
           </Link>
         </div>
