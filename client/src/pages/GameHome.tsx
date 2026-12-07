@@ -18,13 +18,13 @@ interface GameHomeProps {
 }
 
 const CARD =
-  "flex flex-col justify-between items-start h-[112px] md:h-[150px] p-3.5 md:p-5 rounded-[22px] border border-white/25 bg-white/10 backdrop-blur-md text-white text-left transition-all hover:border-[#F5B82E]/80 hover:-translate-y-0.5 cursor-pointer";
+  "flex flex-col justify-between items-start h-[112px] md:h-[116px] md:flex-row md:items-center md:gap-5 p-3.5 md:px-6 rounded-[22px] border border-white/25 bg-white/10 backdrop-blur-md text-white text-left transition-all hover:border-[#F5B82E]/80 hover:-translate-y-0.5 cursor-pointer";
 
 function Svg({ children, color }: { children: React.ReactNode; color: string }) {
   return (
     <svg
-      width="32"
-      height="32"
+      width="36"
+      height="36"
       viewBox="0 0 24 24"
       fill="none"
       stroke={color}
@@ -50,7 +50,7 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
 
   return (
     <div className="min-h-screen" data-testid="screen-game-home">
-      <div className="max-w-[480px] md:max-w-[760px] mx-auto px-3 md:px-6 pt-4 md:pt-8 pb-4 flex flex-col gap-3 md:gap-5">
+      <div className="max-w-[480px] md:max-w-[640px] mx-auto px-3 md:px-6 pt-4 md:pt-12 pb-4 flex flex-col gap-3 md:gap-5">
         {/* Top bar */}
         <div className="flex items-center gap-2 h-11">
           <Link
@@ -156,7 +156,7 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
         {tab !== "more" ? (
           <>
             {/* Kali Jotta modes */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+            <div className="grid grid-cols-2 gap-3 md:gap-4">
               <Link href="/game/ai" className={CARD} data-testid="card-mode-play-with-ai">
                 <Svg color="#2bd36b">
                   <rect x="5" y="8" width="14" height="10" rx="3" />

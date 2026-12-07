@@ -65,7 +65,7 @@ export default function BottomNav() {
         style={{ bottom: bannerSpace, height: NAV_HEIGHT }}
         data-testid="bottom-nav"
       >
-        <div className="mx-auto w-full max-w-[480px] md:max-w-[720px] flex items-center px-2">
+        <div className="mx-auto w-full max-w-[480px] md:max-w-[640px] flex items-center px-2">
           {ITEMS.map(({ href, label, Icon }) => {
             const active = location === href;
             return (

@@ -1,5 +1,4 @@
 import { Settings, User, ArrowLeft, Upload, Globe, HelpCircle, MessageCircle, Volume2, Volume1, VolumeX } from "lucide-react";
-import SoundThemeSelector from "@/components/SoundThemeSelector";
 import { switchBGM, startBGM, stopBGM, isBGMEnabled, initAudioSettings, setMasterVolume, setSfxEnabled, setMusicEnabledFlag, playSfxMarbleClick, type BGMTheme } from "@/lib/soundSystem";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
@@ -38,7 +37,7 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [volume, setVolume] = useState(70);
-  const [bgmTheme, setBgmTheme] = useState<BGMTheme>(() => (localStorage.getItem("bgmTheme") as BGMTheme) || "street");
+  const bgmTheme: BGMTheme = "street"; // one main game sound
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [lastUpdate, setLastUpdate] = useState(() => localStorage.getItem("lastProfileUpdate") || "0");
 
@@ -125,11 +124,20 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
     localStorage.setItem("language", newLang);
   };
 
+  // One master "Game Sound" switch: music + effects + voice together.
   const handleSoundToggle = (enabled: boolean) => {
     setSoundEnabled(enabled);
+    setMusicEnabled(enabled);
     localStorage.setItem("soundEnabled", String(enabled));
+    localStorage.setItem("musicEnabled", String(enabled));
     setSfxEnabled(enabled);
-    if (enabled) playSfxMarbleClick();
+    setMusicEnabledFlag(enabled);
+    if (enabled) {
+      if (!isBGMEnabled()) startBGM(bgmTheme);
+      playSfxMarbleClick();
+    } else {
+      stopBGM();
+    }
   };
 
   const handleMusicToggle = (enabled: boolean) => {
@@ -319,9 +327,9 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            {/* Sound Effects Toggle */}
+            {/* Game Sound Toggle */}
             <div className="flex items-center justify-between p-4 bg-primary/10 rounded-lg">
-              <span className="text-foreground font-medium">Sound Effects</span>
+              <span className="text-foreground font-medium">Game Sound</span>
               <Button
                 variant={soundEnabled ? "default" : "outline"}
                 size="sm"
@@ -330,20 +338,6 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
                 className="min-w-20"
               >
                 {soundEnabled ? "On" : "Off"}
-              </Button>
-            </div>
-
-            {/* Music Toggle */}
-            <div className="flex items-center justify-between p-4 bg-primary/10 rounded-lg">
-              <span className="text-foreground font-medium">Music</span>
-              <Button
-                variant={musicEnabled ? "default" : "outline"}
-                size="sm"
-                onClick={() => handleMusicToggle(!musicEnabled)}
-                data-testid="toggle-music"
-                className="min-w-20"
-              >
-                {musicEnabled ? "On" : "Off"}
               </Button>
             </div>
 
@@ -411,21 +405,6 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
                   हिंदी
                 </Button>
               </div>
-            </div>
-
-            {/* Music Theme & Voice Language */}
-            <div className="p-4 bg-primary/10 rounded-lg">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-foreground font-medium flex items-center gap-2">
-                  🎵 Music & Voice Language
-                </span>
-              </div>
-              <SoundThemeSelector
-                currentTheme={bgmTheme}
-                isMusicOn={musicEnabled}
-                onThemeChange={(t) => { setBgmTheme(t); localStorage.setItem("bgmTheme", t); switchBGM(t); }}
-                onMusicToggle={() => handleMusicToggle(!musicEnabled)}
-              />
             </div>
           </div>
         </DialogContent>
