@@ -115,15 +115,37 @@ export function initAdMob(): Promise<boolean> {
 // ---------------------------------------------------------------------------
 // Height reserved at the bottom of the page while the native banner is up, so
 // it never covers buttons. (Adaptive banner is ~50-60dp on phones.)
-export const BANNER_SPACE_PX = 64;
+export const BANNER_SPACE_PX = 60;
 
 let bannerVisible = false;
+let bannerHeightDp = BANNER_SPACE_PX;
+let sizeListenerAdded = false;
+
+/** Real height of the banner on screen (dp). 0 when no ad is showing. */
+export function getBannerHeight(): number {
+  return bannerHeightDp;
+}
+
+function setBannerHeight(h: number): void {
+  bannerHeightDp = h;
+  try {
+    window.dispatchEvent(new CustomEvent("kk:banner-height", { detail: h }));
+  } catch {
+    /* ignore */
+  }
+}
 
 export async function showBanner(): Promise<void> {
   if (!(await initAdMob())) return;
   if (bannerVisible) return;
   try {
-    const { AdMob, BannerAdSize, BannerAdPosition } = await loadModule();
+    const { AdMob, BannerAdSize, BannerAdPosition, BannerAdPluginEvents } = await loadModule();
+    if (!sizeListenerAdded) {
+      sizeListenerAdded = true;
+      await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (info: { height: number }) => {
+        setBannerHeight(info && info.height > 0 ? info.height : 0);
+      });
+    }
     await AdMob.showBanner({
       adId: adUnits().banner,
       adSize: BannerAdSize.ADAPTIVE_BANNER,
@@ -143,6 +165,7 @@ export async function removeBanner(): Promise<void> {
   try {
     const { AdMob } = await loadModule();
     await AdMob.removeBanner();
+    setBannerHeight(BANNER_SPACE_PX);
   } catch (e) {
     console.log("[AdMob] removeBanner failed:", e);
   }

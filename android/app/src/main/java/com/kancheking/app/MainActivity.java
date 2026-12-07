@@ -3,6 +3,9 @@ package com.kancheking.app;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.RelativeLayout;
 import android.webkit.PermissionRequest;
 import androidx.core.app.ActivityCompat;
 import com.getcapacitor.BridgeActivity;
@@ -21,6 +24,35 @@ public class MainActivity extends BridgeActivity {
                 != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 1001);
         }
+        pinBannerToBottom();
+    }
+
+    // Android 15+: Capacitor already pads this layout for the system bars, but
+    // the AdMob plugin adds the bottom inset again as a margin, so the banner
+    // floated one nav-bar height too high and covered the bottom menu. The
+    // banner is the only RelativeLayout added here; force its bottom margin
+    // to 0 so it sits right at the bottom.
+    private void pinBannerToBottom() {
+        ViewGroup content = findViewById(android.R.id.content);
+        if (content == null || content.getChildCount() == 0) return;
+        View first = content.getChildAt(0);
+        if (!(first instanceof ViewGroup)) return;
+        final ViewGroup root = (ViewGroup) first;
+        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            for (int i = 0; i < root.getChildCount(); i++) {
+                View child = root.getChildAt(i);
+                if (child instanceof RelativeLayout) {
+                    ViewGroup.LayoutParams lp = child.getLayoutParams();
+                    if (lp instanceof ViewGroup.MarginLayoutParams) {
+                        ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;
+                        if (m.bottomMargin != 0) {
+                            m.bottomMargin = 0;
+                            child.setLayoutParams(m);
+                        }
+                    }
+                }
+            }
+        });
     }
 
     @Override

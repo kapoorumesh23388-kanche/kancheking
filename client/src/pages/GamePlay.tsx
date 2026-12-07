@@ -35,7 +35,7 @@ import {
 } from "@/lib/rewardsStorage";
 import {
   startBGM, stopBGM, switchBGM, isBGMEnabled,
-  setSfxEnabled,
+  setAudioSuspended,
   playSfxMarbleHide, playSfxReveal, playSfxWin, playSfxLose, playSfxGuess, playSfxMarbleClick,
   type BGMTheme,
 } from "@/lib/soundSystem";
@@ -132,8 +132,8 @@ export default function GamePlay() {
   useEffect(() => {
     try {
       setSpeakCallbacks(
-        () => setSfxEnabled(false),
-        () => setSfxEnabled(true),
+        () => setAudioSuspended(true),
+        () => setAudioSuspended(false),
       );
     } catch (e) {
       console.warn("setSpeakCallbacks failed:", e);
@@ -514,6 +514,33 @@ export default function GamePlay() {
     if (isMusicEnabled) startBGM(bgmTheme);
   };
 
+  // Auto next round (AI mode): no "Play Again" button between rounds.
+  const gameOver = showCelebration || showAdReward || player1Marbles <= 0 || player2Marbles <= 0;
+
+  const doAiHide = () => {
+    setAiHiddenCount(Math.floor(Math.random() * Math.min(21, player2Marbles + 1)));
+    handleConfirmSelection();
+  };
+
+  const nextRoundRef = useRef(handlePlayAgain);
+  const aiHideRef = useRef(doAiHide);
+  nextRoundRef.current = handlePlayAgain;
+  aiHideRef.current = doAiHide;
+
+  // Result shown -> 3 seconds -> next round starts by itself
+  useEffect(() => {
+    if (phase !== "result" || !gameResult || gameOver) return;
+    const id = setTimeout(() => nextRoundRef.current(), 3000);
+    return () => clearTimeout(id);
+  }, [phase, gameResult, gameOver]);
+
+  // AI is the hider -> it hides its marbles by itself
+  useEffect(() => {
+    if (phase !== "selecting" || isHiderPlayer1 || gameOver) return;
+    const id = setTimeout(() => aiHideRef.current(), 900);
+    return () => clearTimeout(id);
+  }, [phase, isHiderPlayer1, gameOver]);
+
   // Returns true when the +25 marbles were granted (dialog can close).
   const handleWatchAd = async (): Promise<boolean> => {
     const grant = () => {
@@ -678,16 +705,6 @@ export default function GamePlay() {
                         🤖 AI is hiding marbles...
                       </h3>
                       <div className="text-4xl sm:text-5xl animate-bounce mb-3">✊</div>
-                      <Button
-                        className="w-full bg-gradient-to-r from-primary to-[#FFA500] hover:from-primary/80 hover:to-[#FFA500]/80 text-primary-foreground py-3 sm:py-4 text-sm sm:text-base font-bold"
-                        onClick={() => {
-                          setAiHiddenCount(Math.floor(Math.random() * Math.min(21, player2Marbles + 1)));
-                          handleConfirmSelection();
-                        }}
-                        data-testid="button-ai-ready"
-                      >
-                        AI Ready! Click to Continue
-                      </Button>
                     </CardContent>
                   </Card>
                 )}
@@ -754,7 +771,7 @@ export default function GamePlay() {
                 marbleChange={gameResult.change}
                 details={gameResult.details}
                 aiChoice={gameResult.aiChoice}
-                onPlayAgain={handlePlayAgain}
+                autoNext={!gameOver}
                 isPlayer1Hider={isHiderPlayer1}
               />
             )}

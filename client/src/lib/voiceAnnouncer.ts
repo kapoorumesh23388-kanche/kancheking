@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { TextToSpeech } from "@capacitor-community/text-to-speech";
+import { getMasterVolume, isSfxEnabled } from "@/lib/soundSystem";
 
 export type GameLanguage =
   | "hi" | "en" | "ta" | "te" | "kn" | "ml" | "bn" | "mr" | "gu";
@@ -168,7 +169,7 @@ function speakNative(text: string, lang: string, callEndOnce: VoidFn, safetyTime
     lang,
     rate: 0.85,
     pitch: 1.0,
-    volume: 1.0,
+    volume: getMasterVolume(),
     category: "ambient",
   })
     .then(() => {
@@ -183,6 +184,8 @@ function speakNative(text: string, lang: string, callEndOnce: VoidFn, safetyTime
 }
 
 function speakWithRetry(text: string, lang: string, retries = 4) {
+  // Respect Settings: Sound Effects Off or Volume 0 = no voice announcements.
+  if (!isSfxEnabled() || getMasterVolume() <= 0) return;
   // Always notify GamePlay first, with its own safety net, BEFORE
   // touching speechSynthesis at all. This guarantees SFX gets unmuted
   // even if speechSynthesis access itself throws synchronously below
@@ -242,7 +245,7 @@ function speakWithRetry(text: string, lang: string, retries = 4) {
     utter.lang = lang;
     utter.rate = 0.85;
     utter.pitch = 1.0;
-    utter.volume = 1.0;
+    utter.volume = getMasterVolume();
 
     if (!isAndroidWebView()) {
       const voices = window.speechSynthesis.getVoices();

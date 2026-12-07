@@ -18,7 +18,7 @@ interface GameHomeProps {
 }
 
 const CARD =
-  "flex flex-col justify-between items-start h-[112px] p-3.5 rounded-[22px] border border-white/25 bg-white/10 backdrop-blur-md text-white text-left transition-all hover:border-[#F5B82E]/80 hover:-translate-y-0.5 cursor-pointer";
+  "flex flex-col justify-between items-start h-[112px] md:h-[150px] p-3.5 md:p-5 rounded-[22px] border border-white/25 bg-white/10 backdrop-blur-md text-white text-left transition-all hover:border-[#F5B82E]/80 hover:-translate-y-0.5 cursor-pointer";
 
 function Svg({ children, color }: { children: React.ReactNode; color: string }) {
   return (
@@ -44,13 +44,13 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
   const initial = (playerName || "P").trim().charAt(0).toUpperCase();
 
   const tabClass = (active: boolean) =>
-    `flex-1 h-[38px] rounded-[20px] text-[15px] font-bold transition-colors flex items-center justify-center gap-1 ${
+    `flex-1 h-[38px] md:h-[46px] rounded-[20px] text-[15px] md:text-lg font-bold transition-colors flex items-center justify-center gap-1 ${
       active ? "bg-[#F5B82E] text-[#1a1204]" : "bg-transparent text-white/90"
     }`;
 
   return (
     <div className="min-h-screen" data-testid="screen-game-home">
-      <div className="max-w-[480px] mx-auto px-3 pt-4 pb-4 flex flex-col gap-3">
+      <div className="max-w-[480px] md:max-w-[760px] mx-auto px-3 md:px-6 pt-4 md:pt-8 pb-4 flex flex-col gap-3 md:gap-5">
         {/* Top bar */}
         <div className="flex items-center gap-2 h-11">
           <Link
@@ -102,11 +102,11 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
           <img
             src="/kanche-logo.webp"
             alt="Kanche King logo"
-            className="w-[118px] h-[118px] rounded-[28px]"
+            className="w-[118px] h-[118px] md:w-[150px] md:h-[150px] rounded-[28px]"
             style={{ boxShadow: "0 0 60px rgba(43,211,107,0.55), 0 10px 30px rgba(0,0,0,0.6)" }}
           />
           <h1
-            className="mt-2 text-[40px] leading-[1.1] font-extrabold tracking-wide"
+            className="mt-2 text-[40px] md:text-[60px] leading-[1.1] font-extrabold tracking-wide"
             style={{
               background: "linear-gradient(180deg,#ffe28a,#f5b82e)",
               WebkitBackgroundClip: "text",
@@ -116,7 +116,7 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
           >
             KANCHE KING
           </h1>
-          <p className="text-[13px] text-white/85">Kali Jotta &middot; the classic marble game</p>
+          <p className="text-[13px] md:text-base text-white/85">Kali Jotta &middot; the classic marble game</p>
         </div>
 
         {/* Game tabs */}
@@ -156,7 +156,7 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
         {tab !== "more" ? (
           <>
             {/* Kali Jotta modes */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
               <Link href="/game/ai" className={CARD} data-testid="card-mode-play-with-ai">
                 <Svg color="#2bd36b">
                   <rect x="5" y="8" width="14" height="10" rx="3" />
@@ -166,8 +166,8 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
                   <circle cx="14.5" cy="13" r="1" />
                 </Svg>
                 <div>
-                  <b className="block text-[17px] leading-tight">{t("playWithAI")}</b>
-                  <span className="text-xs text-white/80">Practice anytime</span>
+                  <b className="block text-[17px] md:text-xl leading-tight">{t("playWithAI")}</b>
+                  <span className="text-xs md:text-sm text-white/80">Practice anytime</span>
                 </div>
               </Link>
 
@@ -179,8 +179,8 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
                   <path d="M16 14c3 0 5 1.8 5 4.5" />
                 </Svg>
                 <div>
-                  <b className="block text-[17px] leading-tight">{t("friendChallenge")}</b>
-                  <span className="text-xs text-white/80">Room code or link</span>
+                  <b className="block text-[17px] md:text-xl leading-tight">{t("friendChallenge")}</b>
+                  <span className="text-xs md:text-sm text-white/80">Room code or link</span>
                 </div>
               </Link>
 
@@ -190,8 +190,8 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
                   <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
                 </Svg>
                 <div>
-                  <b className="block text-[17px] leading-tight">{t("randomChallenge")}</b>
-                  <span className="text-xs text-white/80">Play online</span>
+                  <b className="block text-[17px] md:text-xl leading-tight">{t("randomChallenge")}</b>
+                  <span className="text-xs md:text-sm text-white/80">Play online</span>
                 </div>
               </Link>
 
@@ -204,8 +204,8 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
                   <path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6" />
                 </Svg>
                 <div>
-                  <b className="block text-[17px] leading-tight">{t("tournament")}</b>
-                  <span className="text-xs text-white/80">2, 4, 8 or 16 players</span>
+                  <b className="block text-[17px] md:text-xl leading-tight">{t("tournament")}</b>
+                  <span className="text-xs md:text-sm text-white/80">2, 4, 8 or 16 players</span>
                 </div>
               </Link>
             </div>
@@ -213,7 +213,7 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
             {/* Invite strip */}
             <Link
               href="/profile"
-              className="flex items-center gap-2.5 h-[46px] px-3.5 rounded-full border border-dashed border-white/40 bg-black/35 text-white text-sm"
+              className="flex items-center gap-2.5 h-[46px] md:h-[56px] px-3.5 md:px-5 rounded-full border border-dashed border-white/40 bg-black/35 text-white text-sm md:text-base"
               data-testid="strip-invite"
             >
               <Share2 className="w-5 h-5 text-[#2BD36B]" />

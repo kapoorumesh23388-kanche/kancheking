@@ -377,6 +377,7 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
                 step="5"
                 value={volume}
                 onChange={(e) => handleVolumeChange([parseInt(e.target.value)])}
+                onPointerUp={() => playSfxMarbleClick()}
                 data-testid="slider-volume"
                 className="w-full h-2 bg-primary/20 rounded-lg appearance-none cursor-pointer accent-primary"
               />

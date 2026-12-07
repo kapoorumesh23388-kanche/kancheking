@@ -1,5 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
 
 interface ResultDisplayProps {
@@ -7,7 +7,7 @@ interface ResultDisplayProps {
   marbleChange: number;
   details: string;
   aiChoice?: string;
-  onPlayAgain?: () => void;
+  autoNext?: boolean;
   isPlayer1Hider?: boolean;
 }
 
@@ -16,10 +16,17 @@ export default function ResultDisplay({
   marbleChange,
   details,
   aiChoice,
-  onPlayAgain,
+  autoNext = false,
   isPlayer1Hider = true
 }: ResultDisplayProps) {
   const { t } = useLanguage();
+  const [secondsLeft, setSecondsLeft] = useState(3);
+  useEffect(() => {
+    if (!autoNext) return;
+    setSecondsLeft(3);
+    const id = setInterval(() => setSecondsLeft((n) => (n > 1 ? n - 1 : 1)), 1000);
+    return () => clearInterval(id);
+  }, [autoNext]);
   const getWinnerInfo = () => {
     if (isPlayer1Hider) {
       if (won) {
@@ -126,15 +133,11 @@ export default function ResultDisplay({
           </div>
         )}
         
-        <div>
-          <Button
-            className="bg-gradient-to-r from-primary via-[#FFA500] to-primary hover:from-primary/80 hover:via-[#FFA500]/80 hover:to-primary/80 text-primary-foreground px-4 py-2 sm:px-8 sm:py-4 md:px-12 md:py-6 text-sm sm:text-lg md:text-xl font-bold shadow-lg sm:shadow-xl transition-all uppercase tracking-wide"
-            onClick={onPlayAgain}
-            data-testid="button-play-again"
-          >
-            {t("playAgain")} 🎮
-          </Button>
-        </div>
+        {autoNext && (
+          <p className="text-xs sm:text-base md:text-lg font-semibold text-muted-foreground" data-testid="text-next-round">
+            Next round in {secondsLeft}...
+          </p>
+        )}
       </CardContent>
     </Card>
   );

@@ -24,6 +24,11 @@ let bgmBaseVolume = 0.35;
 let globalVolume = 0.7;     // 0-1
 let sfxEnabled = true;
 let musicEnabledFlag = true;
+// Temporary muting (voice announcement / voice message recording). Kept apart
+// from the player's own On/Off choice so that choice is never overwritten.
+let audioSuspended = false;
+const sfxOn = () => sfxEnabled && !audioSuspended;
+const musicOn = () => musicEnabledFlag && !audioSuspended;
 
 // Call this once on app start (e.g. in GameHeader) to sync settings from localStorage
 export function initAudioSettings() {
@@ -37,8 +42,16 @@ export function initAudioSettings() {
 
   // Apply immediately if audio graph already exists
   if (masterVolumeGain) masterVolumeGain.gain.value = globalVolume;
-  if (sfxGain) sfxGain.gain.value = sfxEnabled ? 1 : 0;
-  if (masterGain) masterGain.gain.value = musicEnabledFlag ? bgmBaseVolume : 0;
+  if (sfxGain) sfxGain.gain.value = sfxOn() ? 1 : 0;
+  if (masterGain) masterGain.gain.value = musicOn() ? bgmBaseVolume : 0;
+}
+
+export function getMasterVolume() { return globalVolume; }
+
+export function setAudioSuspended(suspended: boolean) {
+  audioSuspended = suspended;
+  if (sfxGain) sfxGain.gain.value = sfxOn() ? 1 : 0;
+  if (masterGain) masterGain.gain.value = musicOn() ? bgmBaseVolume : 0;
 }
 
 export function setMasterVolume(vol: number) {
@@ -48,14 +61,15 @@ export function setMasterVolume(vol: number) {
 
 export function setSfxEnabled(enabled: boolean) {
   sfxEnabled = enabled;
-  if (sfxGain) sfxGain.gain.value = enabled ? 1 : 0;
+  if (sfxGain) sfxGain.gain.value = sfxOn() ? 1 : 0;
 }
 
 export function isSfxEnabled() { return sfxEnabled; }
+export function isSfxAllowed() { return sfxOn(); }
 
 export function setMusicEnabledFlag(enabled: boolean) {
   musicEnabledFlag = enabled;
-  if (masterGain) masterGain.gain.value = enabled ? bgmBaseVolume : 0;
+  if (masterGain) masterGain.gain.value = musicOn() ? bgmBaseVolume : 0;
 }
 
 function ensureAudioGraph() {
@@ -67,7 +81,7 @@ function ensureAudioGraph() {
   }
   if (!sfxGain) {
     sfxGain = ctx.createGain();
-    sfxGain.gain.value = sfxEnabled ? 1 : 0;
+    sfxGain.gain.value = sfxOn() ? 1 : 0;
     sfxGain.connect(masterVolumeGain);
   }
 }
@@ -233,7 +247,7 @@ export function startBGM(theme: BGMTheme = "street", volume = 0.35) {
 
   const c = getCtx();
   masterGain = c.createGain();
-  masterGain.gain.value = musicEnabledFlag ? volume : 0;
+  masterGain.gain.value = musicOn() ? volume : 0;
   masterGain.connect(masterVolumeGain!);
 
   playBeat(theme, beatCount++);
@@ -256,14 +270,14 @@ export function switchBGM(theme: BGMTheme) {
 
 export function setBGMVolume(vol: number) {
   bgmBaseVolume = Math.max(0, Math.min(1, vol));
-  if (masterGain) masterGain.gain.value = musicEnabledFlag ? bgmBaseVolume : 0;
+  if (masterGain) masterGain.gain.value = musicOn() ? bgmBaseVolume : 0;
 }
 
 export function isBGMEnabled() { return isBGMPlaying; }
 
 // ─── SFX ─────────────────────────────────────────────────────────────────────
 export function playSfxMarbleHide() {
-  if (!sfxEnabled) return;
+  if (!sfxOn()) return;
   const c = getCtx();
   for (let i = 0; i < 5; i++) {
     const o = c.createOscillator();
@@ -279,7 +293,7 @@ export function playSfxMarbleHide() {
 }
 
 export function playSfxReveal() {
-  if (!sfxEnabled) return;
+  if (!sfxOn()) return;
   const c = getCtx();
   [300, 400, 550, 750, 1000, 1300].forEach((f, i) => {
     const o = c.createOscillator();
@@ -295,7 +309,7 @@ export function playSfxReveal() {
 }
 
 export function playSfxWin() {
-  if (!sfxEnabled) return;
+  if (!sfxOn()) return;
   const c = getCtx();
   // Subway surfers style win — fast ascending + chime
   [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => {
@@ -312,7 +326,7 @@ export function playSfxWin() {
 }
 
 export function playSfxLose() {
-  if (!sfxEnabled) return;
+  if (!sfxOn()) return;
   const c = getCtx();
   [400, 350, 300, 250, 200].forEach((f, i) => {
     const o = c.createOscillator();
@@ -328,7 +342,7 @@ export function playSfxLose() {
 }
 
 export function playSfxGuess() {
-  if (!sfxEnabled) return;
+  if (!sfxOn()) return;
   const c = getCtx();
   const o = c.createOscillator();
   const g = c.createGain();
@@ -343,7 +357,7 @@ export function playSfxGuess() {
 }
 
 export function playSfxMarbleClick() {
-  if (!sfxEnabled) return;
+  if (!sfxOn()) return;
   const c = getCtx();
   const o = c.createOscillator();
   const g = c.createGain();
