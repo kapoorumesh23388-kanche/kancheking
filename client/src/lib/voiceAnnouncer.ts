@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { TextToSpeech } from "@capacitor-community/text-to-speech";
-import { getMasterVolume, isSfxEnabled } from "@/lib/soundSystem";
+import { getMasterVolume } from "@/lib/soundSystem";
+import { isVoiceOn, setMainSoundSuspended } from "@/lib/mainSound";
 
 export type GameLanguage =
   | "hi" | "en" | "ta" | "te" | "kn" | "ml" | "bn" | "mr" | "gu";
@@ -183,9 +184,15 @@ function speakNative(text: string, lang: string, callEndOnce: VoidFn, safetyTime
     });
 }
 
+// While a voice announcement is spoken the background music pauses, then
+// continues a moment after the voice ends.
+let speakToken = 0;
+
 function speakWithRetry(text: string, lang: string, retries = 4) {
-  // Respect Settings: Sound Effects Off or Volume 0 = no voice announcements.
-  if (!isSfxEnabled() || getMasterVolume() <= 0) return;
+  // Respect Settings: Voice Off or Volume 0 = no voice announcements.
+  if (!isVoiceOn() || getMasterVolume() <= 0) return;
+  const myToken = ++speakToken;
+  setMainSoundSuspended(true);
   // Always notify GamePlay first, with its own safety net, BEFORE
   // touching speechSynthesis at all. This guarantees SFX gets unmuted
   // even if speechSynthesis access itself throws synchronously below
@@ -196,6 +203,9 @@ function speakWithRetry(text: string, lang: string, retries = 4) {
     if (endCalled) return;
     endCalled = true;
     if (onSpeakEnd) onSpeakEnd();
+    setTimeout(() => {
+      if (myToken === speakToken) setMainSoundSuspended(false);
+    }, 500);
   };
 
   // Native app path: use the device's real TTS engine via the plugin.

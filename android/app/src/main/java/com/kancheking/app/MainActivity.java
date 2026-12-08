@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.view.ViewGroup;
 import android.widget.RelativeLayout;
 import android.webkit.PermissionRequest;
@@ -25,6 +26,13 @@ public class MainActivity extends BridgeActivity {
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 1001);
         }
         pinBannerToBottom();
+        // Tells the website this build positions the banner correctly.
+        getBridge().getWebView().addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public boolean bannerPinned() {
+                return true;
+            }
+        }, "KKNative");
     }
 
     // Android 15+: Capacitor already pads this layout for the system bars, but

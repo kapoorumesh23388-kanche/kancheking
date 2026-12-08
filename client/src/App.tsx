@@ -1,3 +1,4 @@
+import { initMainSound } from "@/lib/mainSound";
 import { useEffect, useState } from "react";
 import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
@@ -107,6 +108,9 @@ function Router({ needsOnboarding }: { needsOnboarding: boolean }) {
 }
 
 function AppContent({ needsOnboarding }: { needsOnboarding: boolean }) {
+  useEffect(() => {
+    initMainSound();
+  }, []);
   const { pendingChallenge, respondToChallenge } = usePresence();
 
   // AdMob (Android app only — no-op on the website / older APKs).

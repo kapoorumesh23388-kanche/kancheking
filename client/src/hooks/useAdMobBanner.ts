@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { showBanner, removeBanner, isAdMobAvailable, getBannerHeight } from "@/lib/admob";
+import { showBanner, removeBanner, isAdMobAvailable, getBannerHeight, getBannerLift } from "@/lib/admob";
 
 /**
  * Shows the native AdMob banner at the bottom while the calling page is
@@ -21,5 +21,5 @@ export function useAdMobBanner(enabled: boolean = true): number {
     };
   }, [enabled]);
 
-  return enabled && isAdMobAvailable() ? height : 0;
+  return enabled && isAdMobAvailable() && height > 0 ? height + getBannerLift() : 0;
 }

@@ -121,6 +121,31 @@ let bannerVisible = false;
 let bannerHeightDp = BANNER_SPACE_PX;
 let sizeListenerAdded = false;
 
+/**
+ * Android 15+ with an OLD app build: the AdMob plugin lifts the banner by the
+ * system nav-bar height, so it covers our bottom menu. New builds fix this in
+ * MainActivity and announce it with window.KKNative. For old builds we
+ * estimate the lift (screen height - page height - ~status bar) so the menu
+ * still sits above the banner.
+ */
+let liftDpCache: number | null = null;
+export function getBannerLift(): number {
+  if (liftDpCache !== null) return liftDpCache;
+  let lift = 0;
+  try {
+    const native = (window as unknown as { KKNative?: unknown }).KKNative;
+    const m = /Android (\d+)/.exec(navigator.userAgent);
+    if (!native && m && parseInt(m[1], 10) >= 15) {
+      const system = Math.max(0, (window.screen?.height || 0) - window.innerHeight);
+      lift = Math.max(0, Math.min(64, Math.round(system - 24)));
+    }
+  } catch {
+    lift = 0;
+  }
+  liftDpCache = lift;
+  return lift;
+}
+
 /** Real height of the banner on screen (dp). 0 when no ad is showing. */
 export function getBannerHeight(): number {
   return bannerHeightDp;

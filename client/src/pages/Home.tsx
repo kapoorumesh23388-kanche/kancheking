@@ -1,3 +1,4 @@
+import { isMainSoundOn, toggleMainSound } from "@/lib/mainSound";
 import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -38,52 +39,18 @@ export default function Home() {
   const [playerRewardPoints, setPlayerRewardPoints] = useState(0);
   const [gamesPlayed, setGamesPlayed] = useState(0);
   const [gamesWon, setGamesWon] = useState(0);
-  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const [isMusicPlaying, setIsMusicPlaying] = useState(() => isMainSoundOn());
   const [instagramUrl, setInstagramUrl] = useState(() => localStorage.getItem("socialInstagram") || "");
   const [youtubeUrl, setYoutubeUrl] = useState(() => localStorage.getItem("socialYoutube") || "");
-  const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Initialize and play background music
+  // The single game sound lives in lib/mainSound.ts; this just mirrors its On/Off state.
   useEffect(() => {
-    const audio = new Audio();
-    audio.loop = true;
-    audio.volume = 0.3;
-    audio.src = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3";
-    audioRef.current = audio;
-
-    // Try to play on first user interaction
-    const playOnInteraction = () => {
-      if (audioRef.current && !isMusicPlaying) {
-        audioRef.current.play().then(() => {
-          setIsMusicPlaying(true);
-        }).catch(err => console.log("Audio autoplay prevented:", err));
-      }
-      document.removeEventListener("click", playOnInteraction);
-      document.removeEventListener("touchstart", playOnInteraction);
-    };
-
-    document.addEventListener("click", playOnInteraction);
-    document.addEventListener("touchstart", playOnInteraction);
-
-    return () => {
-      audio.pause();
-      audio.currentTime = 0;
-      document.removeEventListener("click", playOnInteraction);
-      document.removeEventListener("touchstart", playOnInteraction);
-    };
+    const sync = () => setIsMusicPlaying(isMainSoundOn());
+    window.addEventListener("kk:sound-change", sync);
+    return () => window.removeEventListener("kk:sound-change", sync);
   }, []);
 
-  const toggleMusic = () => {
-    if (audioRef.current) {
-      if (isMusicPlaying) {
-        audioRef.current.pause();
-        setIsMusicPlaying(false);
-      } else {
-        audioRef.current.play().catch(err => console.log("Audio play error:", err));
-        setIsMusicPlaying(true);
-      }
-    }
-  };
+  const toggleMusic = () => toggleMainSound();
 
   // Claim daily login bonus on first visit each day
   useEffect(() => {

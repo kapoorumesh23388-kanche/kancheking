@@ -18,13 +18,14 @@ interface GameHomeProps {
 }
 
 const CARD =
-  "flex flex-col justify-between items-start h-[112px] md:h-[116px] md:flex-row md:items-center md:gap-5 p-3.5 md:px-6 rounded-[22px] border border-white/25 bg-white/10 backdrop-blur-md text-white text-left transition-all hover:border-[#F5B82E]/80 hover:-translate-y-0.5 cursor-pointer";
+  "flex flex-col justify-between items-start h-[112px] md:h-[116px] md:flex-row md:items-center md:justify-start md:gap-5 p-3.5 md:px-6 rounded-[22px] border border-white/25 bg-white/10 backdrop-blur-md text-white text-left transition-all hover:border-[#F5B82E]/80 hover:-translate-y-0.5 cursor-pointer";
 
 function Svg({ children, color }: { children: React.ReactNode; color: string }) {
   return (
     <svg
       width="36"
       height="36"
+      className="shrink-0"
       viewBox="0 0 24 24"
       fill="none"
       stroke={color}
@@ -50,7 +51,7 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
 
   return (
     <div className="min-h-screen" data-testid="screen-game-home">
-      <div className="max-w-[480px] md:max-w-[640px] mx-auto px-3 md:px-6 pt-4 md:pt-12 pb-4 flex flex-col gap-3 md:gap-5">
+      <div className="max-w-[480px] md:max-w-[640px] lg:[zoom:1.3] mx-auto px-3 md:px-6 pt-4 md:pt-10 pb-4 flex flex-col gap-3 md:gap-5">
         {/* Top bar */}
         <div className="flex items-center gap-2 h-11">
           <Link
@@ -166,8 +167,8 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
                   <circle cx="14.5" cy="13" r="1" />
                 </Svg>
                 <div>
-                  <b className="block text-[17px] md:text-xl leading-tight">{t("playWithAI")}</b>
-                  <span className="text-xs md:text-sm text-white/80">Practice anytime</span>
+                  <b className="block whitespace-nowrap text-[15px] sm:text-[17px] md:text-xl leading-tight">{t("playWithAI")}</b>
+                  <span className="text-xs md:text-sm whitespace-nowrap text-white/80">Practice anytime</span>
                 </div>
               </Link>
 
@@ -179,8 +180,8 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
                   <path d="M16 14c3 0 5 1.8 5 4.5" />
                 </Svg>
                 <div>
-                  <b className="block text-[17px] md:text-xl leading-tight">{t("friendChallenge")}</b>
-                  <span className="text-xs md:text-sm text-white/80">Room code or link</span>
+                  <b className="block whitespace-nowrap text-[15px] sm:text-[17px] md:text-xl leading-tight">{t("friendChallenge")}</b>
+                  <span className="text-xs md:text-sm whitespace-nowrap text-white/80">Room code or link</span>
                 </div>
               </Link>
 
@@ -190,8 +191,8 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
                   <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
                 </Svg>
                 <div>
-                  <b className="block text-[17px] md:text-xl leading-tight">{t("randomChallenge")}</b>
-                  <span className="text-xs md:text-sm text-white/80">Play online</span>
+                  <b className="block whitespace-nowrap text-[15px] sm:text-[17px] md:text-xl leading-tight">{t("randomChallenge")}</b>
+                  <span className="text-xs md:text-sm whitespace-nowrap text-white/80">Play online</span>
                 </div>
               </Link>
 
@@ -204,8 +205,8 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
                   <path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6" />
                 </Svg>
                 <div>
-                  <b className="block text-[17px] md:text-xl leading-tight">{t("tournament")}</b>
-                  <span className="text-xs md:text-sm text-white/80">2, 4, 8 or 16 players</span>
+                  <b className="block whitespace-nowrap text-[15px] sm:text-[17px] md:text-xl leading-tight">{t("tournament")}</b>
+                  <span className="text-xs md:text-sm whitespace-nowrap text-white/80">2, 4, 8 or 16 players</span>
                 </div>
               </Link>
             </div>
@@ -257,7 +258,7 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
         )}
 
         {/* Legal links (kept reachable inside the app) */}
-        <nav className="flex justify-center gap-4 text-[11px] text-white/60 mt-1" aria-label="Legal">
+        <nav className="flex justify-center gap-6 text-[14px] md:text-base text-white/75 mt-2" aria-label="Legal">
           <Link href="/about">About</Link>
           <Link href="/blog">Blog</Link>
           <Link href="/terms">Terms</Link>

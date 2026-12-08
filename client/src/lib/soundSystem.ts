@@ -1,3 +1,4 @@
+import { setMainSoundSuspended } from "@/lib/mainSound";
 export type BGMTheme = "street" | "dhol" | "festival" | "electronic" | "chill";
 
 const BGM_THEMES: Record<BGMTheme, { name: string; emoji: string; desc: string }> = {
@@ -27,8 +28,10 @@ let musicEnabledFlag = true;
 // Temporary muting (voice announcement / voice message recording). Kept apart
 // from the player's own On/Off choice so that choice is never overwritten.
 let audioSuspended = false;
-const sfxOn = () => sfxEnabled && !audioSuspended;
-const musicOn = () => musicEnabledFlag && !audioSuspended;
+// Synth effects and synth music are switched off: the app has one sound (mainSound.ts).
+const SYNTH_SOUND = false;
+const sfxOn = () => SYNTH_SOUND && sfxEnabled && !audioSuspended;
+const musicOn = () => SYNTH_SOUND && musicEnabledFlag && !audioSuspended;
 
 // Call this once on app start (e.g. in GameHeader) to sync settings from localStorage
 export function initAudioSettings() {
@@ -50,6 +53,7 @@ export function getMasterVolume() { return globalVolume; }
 
 export function setAudioSuspended(suspended: boolean) {
   audioSuspended = suspended;
+  setMainSoundSuspended(suspended);
   if (sfxGain) sfxGain.gain.value = sfxOn() ? 1 : 0;
   if (masterGain) masterGain.gain.value = musicOn() ? bgmBaseVolume : 0;
 }
@@ -239,6 +243,7 @@ function playBeat(theme: BGMTheme, beat: number) {
 }
 
 export function startBGM(theme: BGMTheme = "street", volume = 0.35) {
+  if (!SYNTH_SOUND) return;
   stopBGM();
   currentTheme = theme;
   isBGMPlaying = true;

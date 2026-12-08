@@ -72,7 +72,7 @@ export default function BottomNav() {
               <Link
                 key={href}
                 href={href}
-                className={`relative flex-1 min-h-[56px] flex flex-col items-center justify-center gap-0.5 text-[11px] ${
+                className={`relative flex-1 min-h-[56px] flex flex-col items-center justify-center gap-0.5 text-[12px] md:text-sm ${
                   active ? "text-[#F5B82E] font-bold" : "text-white/75"
                 }`}
                 aria-current={active ? "page" : undefined}

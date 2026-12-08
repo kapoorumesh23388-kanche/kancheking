@@ -1,3 +1,4 @@
+import { setMainSoundOn, setMainVolume, isVoiceOn, setVoiceOn } from "@/lib/mainSound";
 import { Settings, User, ArrowLeft, Upload, Globe, HelpCircle, MessageCircle, Volume2, Volume1, VolumeX } from "lucide-react";
 import { switchBGM, startBGM, stopBGM, isBGMEnabled, initAudioSettings, setMasterVolume, setSfxEnabled, setMusicEnabledFlag, playSfxMarbleClick, type BGMTheme } from "@/lib/soundSystem";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
   const [gamesWon, setGamesWon] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(true);
+  const [voiceEnabled, setVoiceEnabled] = useState(() => isVoiceOn());
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [volume, setVolume] = useState(70);
   const bgmTheme: BGMTheme = "street"; // one main game sound
@@ -57,7 +59,8 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
       const savedProfilePic = localStorage.getItem("playerProfileImageUpdate");
 
       if (savedLanguage) setLanguage(savedLanguage);
-      if (savedSound !== null) setSoundEnabled(savedSound === "true");
+      setSoundEnabled(savedMusic !== "false");
+      setVoiceEnabled(isVoiceOn());
       if (savedMusic !== null) setMusicEnabled(savedMusic === "true");
       if (savedNotifications !== null) setNotificationsEnabled(savedNotifications === "true");
       if (savedVolume) setVolume(parseInt(savedVolume));
@@ -75,6 +78,7 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
     if (userId) syncWalletFromServer(userId);
 
     window.addEventListener("storage", syncFromStorage);
+    window.addEventListener("kk:sound-change", syncFromStorage);
     window.addEventListener("marbleUpdate", syncFromStorage);
     
     // Listen for profile update event
@@ -87,6 +91,7 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
     
     return () => {
       window.removeEventListener("storage", syncFromStorage);
+      window.removeEventListener("kk:sound-change", syncFromStorage);
       window.removeEventListener("marbleUpdate", syncFromStorage);
       window.removeEventListener("profileUpdated", handleProfileUpdate);
     };
@@ -124,20 +129,11 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
     localStorage.setItem("language", newLang);
   };
 
-  // One master "Game Sound" switch: music + effects + voice together.
+  // "Music" switch = the speaker icon on Home. Voice announcements have their own switch.
   const handleSoundToggle = (enabled: boolean) => {
     setSoundEnabled(enabled);
     setMusicEnabled(enabled);
-    localStorage.setItem("soundEnabled", String(enabled));
-    localStorage.setItem("musicEnabled", String(enabled));
-    setSfxEnabled(enabled);
-    setMusicEnabledFlag(enabled);
-    if (enabled) {
-      if (!isBGMEnabled()) startBGM(bgmTheme);
-      playSfxMarbleClick();
-    } else {
-      stopBGM();
-    }
+    setMainSoundOn(enabled);
   };
 
   const handleMusicToggle = (enabled: boolean) => {
@@ -160,6 +156,7 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
     setVolume(value[0]);
     localStorage.setItem("volume", String(value[0]));
     setMasterVolume(value[0] / 100);
+    setMainVolume(value[0]);
   };
 
   return (
@@ -327,9 +324,9 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            {/* Game Sound Toggle */}
+            {/* Music Toggle */}
             <div className="flex items-center justify-between p-4 bg-primary/10 rounded-lg">
-              <span className="text-foreground font-medium">Game Sound</span>
+              <span className="text-foreground font-medium">Music</span>
               <Button
                 variant={soundEnabled ? "default" : "outline"}
                 size="sm"
@@ -338,6 +335,24 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
                 className="min-w-20"
               >
                 {soundEnabled ? "On" : "Off"}
+              </Button>
+            </div>
+
+            {/* Voice Announcements Toggle */}
+            <div className="flex items-center justify-between p-4 bg-primary/10 rounded-lg">
+              <span className="text-foreground font-medium">Voice Announcements</span>
+              <Button
+                variant={voiceEnabled ? "default" : "outline"}
+                size="sm"
+                onClick={() => {
+                  const next = !voiceEnabled;
+                  setVoiceEnabled(next);
+                  setVoiceOn(next);
+                }}
+                data-testid="toggle-voice"
+                className="min-w-20"
+              >
+                {voiceEnabled ? "On" : "Off"}
               </Button>
             </div>
 
@@ -371,7 +386,6 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
                 step="5"
                 value={volume}
                 onChange={(e) => handleVolumeChange([parseInt(e.target.value)])}
-                onPointerUp={() => playSfxMarbleClick()}
                 data-testid="slider-volume"
                 className="w-full h-2 bg-primary/20 rounded-lg appearance-none cursor-pointer accent-primary"
               />
