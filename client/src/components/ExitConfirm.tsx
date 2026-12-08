@@ -69,7 +69,12 @@ export default function ExitConfirm() {
             proceedRef.current = () => window.history.back();
             setMode("leave");
           } else if (MAIN_SCREENS.includes(path) || !canGoBack) {
-            setMode("exit");
+            // Settings > "Ask before exit" can turn this question off.
+            if (localStorage.getItem("exitPromptEnabled") === "false") {
+              void exitApp();
+            } else {
+              setMode("exit");
+            }
           } else {
             window.history.back();
           }

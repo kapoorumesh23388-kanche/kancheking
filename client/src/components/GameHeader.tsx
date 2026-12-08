@@ -36,6 +36,7 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
   const [gamesWon, setGamesWon] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(true);
+  const [exitPromptEnabled, setExitPromptEnabled] = useState(() => localStorage.getItem("exitPromptEnabled") !== "false");
   const [voiceEnabled, setVoiceEnabled] = useState(() => isVoiceOn());
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [volume, setVolume] = useState(70);
@@ -353,6 +354,24 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
                 className="min-w-20"
               >
                 {voiceEnabled ? "On" : "Off"}
+              </Button>
+            </div>
+
+            {/* Ask before exit (Android app) */}
+            <div className="flex items-center justify-between p-4 bg-primary/10 rounded-lg">
+              <span className="text-foreground font-medium">Ask before exit</span>
+              <Button
+                variant={exitPromptEnabled ? "default" : "outline"}
+                size="sm"
+                onClick={() => {
+                  const next = !exitPromptEnabled;
+                  setExitPromptEnabled(next);
+                  localStorage.setItem("exitPromptEnabled", String(next));
+                }}
+                data-testid="toggle-exit-prompt"
+                className="min-w-20"
+              >
+                {exitPromptEnabled ? "On" : "Off"}
               </Button>
             </div>
 
