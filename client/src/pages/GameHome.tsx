@@ -264,6 +264,9 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
           <Link href="/terms">Terms</Link>
           <Link href="/privacy">Privacy</Link>
         </nav>
+        <p className="text-center text-[12px] md:text-sm text-white/55 pb-2" data-testid="text-copyright">
+          &copy; {new Date().getFullYear()} Kanche King. All rights reserved.
+        </p>
       </div>
     </div>
   );
