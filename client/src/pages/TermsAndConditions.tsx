@@ -148,18 +148,32 @@ export default function TermsAndConditions() {
               <li className="flex gap-3"><span className="text-primary">•</span><span>Only registered players (not guests) who are 18 or older, with an account in good standing, can take part.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>To qualify for a week (Monday to Sunday, India time), play at least the minimum active time per day, on at least the number of days, shown on the Winners page. The Winners page always shows the current requirement and your own progress. If we change the requirement, the new one is shown on the Winners page before the week it applies to starts.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>Only active time spent on a game screen counts. Leaving the app open or idle does not count. Using more than one account, or using bots, scripts or other tricks to add play time, is not allowed, and we may disqualify such accounts.</span></li>
-              <li className="flex gap-3"><span className="text-primary">•</span><span>The winner is chosen by a random draw among all players who qualified for that week. There is one winner per week. We may skip a player who has already won in the last few weeks. Our decision on the draw is final.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>The winner is chosen by a random draw among all players who qualified for that week. The draw is run automatically after the week ends. There is one winner per week. A player who has already won the Weekly Lucky Winner gift in a calendar month cannot be picked again in that same month; from the 1st of the next month the player can be picked again. Our decision on the draw is final.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>Gifts are goodies (small gift items) or vouchers. We decide what the gift is. Gifts are never paid out in cash, can't be exchanged for cash, can't be transferred, and may be replaced with a similar gift if the original isn't available.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>The winner's display name and Player ID are shown publicly on the Winners page, and may also be shared on Kanche King's social media pages. By taking part, you agree to this. We never show your email address, phone number or home address.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>We contact the winner on the email linked to their account. The winner must reply with their delivery details within 7 days, or we may choose another winner. Physical gifts are delivered within India only.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>If any tax applies to a gift under the law, it is the winner's responsibility.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>This giveaway is not sponsored, endorsed or run by Google or Apple.</span></li>
-              <li className="flex gap-3"><span className="text-primary">•</span><span>The monthly reward for the player ranked #1 on the Leaderboard (see section 11) is separate and continues as before.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>The Monthly Winners (see section 14) and the monthly reward for the player ranked #1 on the Leaderboard (see section 11) are separate from the Weekly Lucky Winner.</span></li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-primary mb-4">14. Fair Play</h2>
+            <h2 className="text-2xl font-bold text-primary mb-4">14. Monthly Winners</h2>
+            <ul className="space-y-3 text-gray-200">
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Every month we choose 3 players as Monthly Winners, one in each category: Player vs AI, Challenge Friend (room code or invite) and Random Players. Each winner gets a gift. It is free to take part: no purchase, payment or entry fee is needed.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Only registered players (not guests) who are 18 or older, with an account in good standing, can take part.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>In each category, the winner is the player who wins the most completed games in that calendar month (India time). A game is completed when one player has no marbles left. A game that is left in the middle does not count. Tournament games and games played as a guest do not count.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>A player needs at least the minimum number of completed wins shown on the Winners page to qualify. If more than one player has the same highest number of wins, one of them is chosen at random.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>A player can win in only one category in a month. If the same player is the best in more than one category, the next best qualified player wins the other category.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>In Challenge Friend and Random Players, wins against the same opponent count only up to a limit each month. Using more than one account, playing against your own accounts or friends only to collect wins, or using bots, scripts or other tricks is not allowed, and we may disqualify such accounts.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>The winners are chosen after the month ends and are checked by us before they are announced. Our decision is final.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>The rules about gifts, showing the winner's name and Player ID publicly, contacting the winner, delivery and tax in section 13 apply to Monthly Winners in the same way.</span></li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-primary mb-4">15. Fair Play</h2>
             <ul className="space-y-3 text-gray-200">
               <li className="flex gap-3"><span className="text-primary">•</span><span>Exploiting bugs, using bots, or manipulating the app to earn marbles or points outside of genuine gameplay isn't allowed, and accounts found doing this may be suspended or banned.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>We may adjust rules, rewards, or the catalog as the game evolves — this page will always reflect the current version.</span></li>

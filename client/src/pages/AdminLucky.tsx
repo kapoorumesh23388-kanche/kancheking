@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import MonthlyWinnersAdmin from "@/components/MonthlyWinnersAdmin";
 
 interface Eligible {
   userId: string;
@@ -192,7 +193,7 @@ export default function AdminLucky() {
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={skipRecent} onChange={(e) => setSkipRecent(e.target.checked)} />
-              Skip players who won in the last 4 weeks
+              Skip players who already won this month
             </label>
             <Button onClick={draw} disabled={loading || !data || data.eligible.length === 0} data-testid="button-draw">
               Draw random winner ({data ? data.eligible.length : 0} eligible)
@@ -288,6 +289,8 @@ export default function AdminLucky() {
             ))}
           </CardContent>
         </Card>
+
+        <MonthlyWinnersAdmin call={call} />
       </div>
     </div>
   );

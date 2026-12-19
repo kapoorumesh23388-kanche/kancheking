@@ -96,6 +96,45 @@ function ensureTables(): Promise<void> {
         next_draw_at timestamptz
       )`);
       await pool.query(`INSERT INTO lucky_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING`);
+      await pool.query(`ALTER TABLE lucky_settings ADD COLUMN IF NOT EXISTS auto_weekly boolean NOT NULL DEFAULT true`);
+      await pool.query(`ALTER TABLE lucky_settings ADD COLUMN IF NOT EXISTS auto_monthly boolean NOT NULL DEFAULT true`);
+      await pool.query(`ALTER TABLE lucky_settings ADD COLUMN IF NOT EXISTS min_monthly_wins integer NOT NULL DEFAULT 5`);
+      await pool.query(`ALTER TABLE lucky_settings ADD COLUMN IF NOT EXISTS last_auto_week date`);
+      await pool.query(`ALTER TABLE lucky_settings ADD COLUMN IF NOT EXISTS last_auto_month date`);
+      await pool.query(`ALTER TABLE lucky_settings ADD COLUMN IF NOT EXISTS last_auto_note text`);
+      await pool.query(`ALTER TABLE lucky_settings ADD COLUMN IF NOT EXISTS last_auto_at timestamptz`);
+      await pool.query(`CREATE TABLE IF NOT EXISTS monthly_game_wins (
+        id serial PRIMARY KEY,
+        user_id varchar NOT NULL,
+        category text NOT NULL,
+        opponent_id varchar,
+        win_month date NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`);
+      await pool.query(
+        `CREATE INDEX IF NOT EXISTS monthly_game_wins_idx ON monthly_game_wins (win_month, category, user_id)`,
+      );
+      await pool.query(`CREATE TABLE IF NOT EXISTS monthly_winners (
+        id serial PRIMARY KEY,
+        month date NOT NULL,
+        category text NOT NULL,
+        user_id varchar NOT NULL,
+        display_name text NOT NULL,
+        player_code text NOT NULL,
+        wins integer NOT NULL DEFAULT 0,
+        gift text NOT NULL DEFAULT '',
+        status text NOT NULL DEFAULT 'draft',
+        announced_at timestamptz,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (month, category)
+      )`);
+      // First time only: start the automatic draws from the NEXT Monday / NEXT 1st,
+      // so deploying this never surprises the admin with an instant draft.
+      await pool.query(
+        `UPDATE lucky_settings SET last_auto_week = $1::date, last_auto_month = $2::date
+          WHERE id = 1 AND last_auto_week IS NULL AND last_auto_month IS NULL`,
+        [weekStartString(), monthStartString()],
+      );
     })().catch((error) => {
       tablesReady = null;
       throw error;
@@ -127,6 +166,17 @@ function addDays(dateStr: string, n: number): string {
   return t.toISOString().slice(0, 10);
 }
 
+/** First day of the IST calendar month that contains `d`, as YYYY-MM-01. */
+export function monthStartString(d = new Date()): string {
+  return istDateString(d).slice(0, 7) + "-01";
+}
+
+function prevMonthStart(monthStart: string): string {
+  const t = new Date(`${monthStart}T00:00:00Z`);
+  t.setUTCMonth(t.getUTCMonth() - 1);
+  return t.toISOString().slice(0, 10);
+}
+
 /** Short public ID shown next to the winner's name. */
 function playerCode(userId: string): string {
   return "KK" + userId.replace(/-/g, "").slice(-6).toUpperCase();
@@ -139,17 +189,35 @@ interface Settings {
   minMinutes: number;
   minDays: number;
   nextDrawAt: string | null;
+  autoWeekly: boolean;
+  autoMonthly: boolean;
+  minMonthlyWins: number;
+  lastAutoNote: string | null;
+  lastAutoAt: string | null;
 }
 
 async function getSettings(): Promise<Settings> {
   await ensureTables();
-  const r = await pool.query("SELECT min_minutes, min_days, next_draw_at FROM lucky_settings WHERE id = 1");
+  const r = await pool.query(
+    `SELECT min_minutes, min_days, next_draw_at, auto_weekly, auto_monthly, min_monthly_wins,
+            last_auto_note, last_auto_at FROM lucky_settings WHERE id = 1`,
+  );
   const row = r.rows[0];
   return {
     minMinutes: row.min_minutes,
     minDays: row.min_days,
     nextDrawAt: row.next_draw_at ? new Date(row.next_draw_at).toISOString() : null,
+    autoWeekly: row.auto_weekly,
+    autoMonthly: row.auto_monthly,
+    minMonthlyWins: row.min_monthly_wins,
+    lastAutoNote: row.last_auto_note || null,
+    lastAutoAt: row.last_auto_at ? new Date(row.last_auto_at).toISOString() : null,
   };
+}
+
+/** What the public Winners page may see (no admin-only fields). */
+function publicSettings(s: Settings) {
+  return { minMinutes: s.minMinutes, minDays: s.minDays, nextDrawAt: s.nextDrawAt, minMonthlyWins: s.minMonthlyWins };
 }
 
 async function getEligible(weekStart: string, s: Settings) {
@@ -201,9 +269,210 @@ const WINNER_COLUMNS = `w.id, w.week_start::text AS week_start, w.user_id, w.dis
   w.status, w.minutes_played, w.days_qualified, w.announced_at, w.created_at`;
 
 // ---------------------------------------------------------------------------
+// Weekly draw (shared by the admin button and the automatic scheduler)
+// ---------------------------------------------------------------------------
+type WeeklyResult =
+  | { ok: true; id: number; pickedFrom: number; winner: { userId: string; displayName: string; playerCode: string } }
+  | { ok: false; error: string };
+
+/**
+ * Draws one random eligible player for the week starting `weekStart` and saves
+ * it as a DRAFT. A player who already won in the same calendar month (month of
+ * the week's Monday) is skipped; from the 1st of the next month they are
+ * eligible again.
+ */
+async function pickWeeklyWinner(weekStart: string, settings: Settings, skipRecent: boolean): Promise<WeeklyResult> {
+  const eligible = await getEligible(weekStart, settings);
+  const past = await pool.query(
+    `SELECT user_id, week_start::text AS week_start FROM lucky_winners
+      WHERE date_trunc('month', week_start) = date_trunc('month', $1::date)`,
+    [weekStart],
+  );
+  const sameWeek = new Set(past.rows.filter((p: any) => p.week_start === weekStart).map((p: any) => p.user_id));
+  const thisMonth = new Set(past.rows.map((p: any) => p.user_id));
+  const candidates = eligible.filter((p) => !sameWeek.has(p.userId) && (!skipRecent || !thisMonth.has(p.userId)));
+
+  if (candidates.length === 0) {
+    return {
+      ok: false,
+      error:
+        eligible.length === 0
+          ? "No player has qualified for that week yet."
+          : "Every qualified player has already won this month. Untick the 'skip winners of this month' option to include them.",
+    };
+  }
+  const pick = candidates[crypto.randomInt(candidates.length)];
+  const ins = await pool.query(
+    `INSERT INTO lucky_winners (week_start, user_id, display_name, player_code, minutes_played, days_qualified, status)
+     VALUES ($1::date, $2, $3, $4, $5, $6, 'draft') RETURNING id`,
+    [weekStart, pick.userId, pick.displayName, pick.playerCode, pick.totalMinutes, pick.qualifiedDays],
+  );
+  return {
+    ok: true,
+    id: ins.rows[0].id,
+    pickedFrom: candidates.length,
+    winner: { userId: pick.userId, displayName: pick.displayName, playerCode: pick.playerCode },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Monthly winners: 3 categories, one winner each (most COMPLETED games won)
+// ---------------------------------------------------------------------------
+const CATEGORIES = ["ai", "friend", "random"] as const;
+type Category = (typeof CATEGORIES)[number];
+const CATEGORY_LABEL: Record<Category, string> = {
+  ai: "Player vs AI",
+  friend: "Challenge Friend",
+  random: "Random Players",
+};
+/** The same two players can give each other at most this many counted wins per month. */
+const PAIR_CAP_PER_MONTH = 3;
+/** A single player cannot record two completed games closer together than this. */
+const MIN_SECONDS_BETWEEN_GAMES = 45;
+
+function isCategory(v: unknown): v is Category {
+  return typeof v === "string" && (CATEGORIES as readonly string[]).includes(v);
+}
+
+async function monthlyStandings(month: string, category: Category) {
+  const r = await pool.query(
+    `SELECT w.user_id, COUNT(*)::int AS wins, MIN(w.created_at) AS first_at, u.display_name, u.email
+       FROM monthly_game_wins w
+       LEFT JOIN users u ON u.id = w.user_id
+      WHERE w.win_month = $1::date AND w.category = $2
+      GROUP BY w.user_id, u.display_name, u.email
+      ORDER BY wins DESC, first_at ASC`,
+    [month, category],
+  );
+  return r.rows.map((row: any) => ({
+    userId: row.user_id as string,
+    displayName: (row.display_name as string) || "Player",
+    email: (row.email as string) || "",
+    playerCode: playerCode(row.user_id),
+    wins: row.wins as number,
+  }));
+}
+
+/**
+ * Creates DRAFT winners for every category of `month` that has none yet.
+ * Winner = most completed games won; a tie is settled by a random pick among
+ * the tied players. One player can win only one category per month (the next
+ * best player gets the other one). Needs at least `minMonthlyWins` wins.
+ */
+async function runMonthlyDraw(month: string, settings: Settings): Promise<{ created: number; notes: string[] }> {
+  const existing = await pool.query(`SELECT category, user_id FROM monthly_winners WHERE month = $1::date`, [month]);
+  const doneCategories = new Set<string>(existing.rows.map((r: any) => r.category));
+  const taken = new Set<string>(existing.rows.map((r: any) => r.user_id));
+  const notes: string[] = [];
+  let created = 0;
+
+  for (const cat of CATEGORIES) {
+    const label = CATEGORY_LABEL[cat];
+    if (doneCategories.has(cat)) {
+      notes.push(`${label}: already drawn`);
+      continue;
+    }
+    const rows = (await monthlyStandings(month, cat)).filter(
+      (r) => !taken.has(r.userId) && r.wins >= settings.minMonthlyWins,
+    );
+    if (rows.length === 0) {
+      notes.push(`${label}: nobody reached ${settings.minMonthlyWins} wins`);
+      continue;
+    }
+    const top = rows[0].wins;
+    const tied = rows.filter((r) => r.wins === top);
+    const pick = tied[crypto.randomInt(tied.length)];
+    const ins = await pool.query(
+      `INSERT INTO monthly_winners (month, category, user_id, display_name, player_code, wins, status)
+       VALUES ($1::date, $2, $3, $4, $5, $6, 'draft')
+       ON CONFLICT (month, category) DO NOTHING RETURNING id`,
+      [month, cat, pick.userId, pick.displayName, pick.playerCode, pick.wins],
+    );
+    if (ins.rowCount) {
+      created++;
+      taken.add(pick.userId);
+      notes.push(`${label}: ${pick.displayName} (${pick.wins} wins${tied.length > 1 ? ", tie broken randomly" : ""})`);
+    }
+  }
+  return { created, notes };
+}
+
+// ---------------------------------------------------------------------------
+// Automatic draws (checked every 15 minutes; also catches up after a restart)
+// ---------------------------------------------------------------------------
+const AUTO_HOUR_IST = 10; // draws happen at/after 10:00 India time
+let schedulerStarted = false;
+
+async function saveAutoNote(note: string) {
+  console.log("[lucky] auto:", note);
+  await pool.query(`UPDATE lucky_settings SET last_auto_note = $1, last_auto_at = now() WHERE id = 1`, [note]);
+}
+
+async function runScheduledDraws() {
+  try {
+    await ensureTables();
+    const s = await getSettings();
+    const hh = String(AUTO_HOUR_IST).padStart(2, "0");
+
+    // Weekly: from Monday 10:00 IST, draw for the week that just ended (once).
+    const thisWeek = weekStartString();
+    if (s.autoWeekly && Date.now() >= Date.parse(`${thisWeek}T${hh}:00:00+05:30`)) {
+      const claim = await pool.query(
+        `UPDATE lucky_settings SET last_auto_week = $1::date
+          WHERE id = 1 AND (last_auto_week IS NULL OR last_auto_week < $1::date) RETURNING id`,
+        [thisWeek],
+      );
+      if (claim.rowCount) {
+        const lastWeek = addDays(thisWeek, -7);
+        const exists = await pool.query(`SELECT 1 FROM lucky_winners WHERE week_start = $1::date LIMIT 1`, [lastWeek]);
+        if (exists.rowCount) {
+          await saveAutoNote(`Weekly (${lastWeek}): a winner already existed, nothing drawn.`);
+        } else {
+          const r = await pickWeeklyWinner(lastWeek, s, true);
+          await saveAutoNote(
+            r.ok
+              ? `Weekly (${lastWeek}): drafted ${r.winner.displayName}. Add the gift and Announce.`
+              : `Weekly (${lastWeek}): ${r.error}`,
+          );
+        }
+      }
+    }
+
+    // Monthly: from the 1st 10:00 IST, draw for the month that just ended (once).
+    const thisMonth = monthStartString();
+    if (s.autoMonthly && Date.now() >= Date.parse(`${thisMonth}T${hh}:00:00+05:30`)) {
+      const claim = await pool.query(
+        `UPDATE lucky_settings SET last_auto_month = $1::date
+          WHERE id = 1 AND (last_auto_month IS NULL OR last_auto_month < $1::date) RETURNING id`,
+        [thisMonth],
+      );
+      if (claim.rowCount) {
+        const lastMonth = prevMonthStart(thisMonth);
+        const r = await runMonthlyDraw(lastMonth, s);
+        await saveAutoNote(`Monthly (${lastMonth.slice(0, 7)}): ${r.created} drafted. ${r.notes.join(" | ")}`);
+      }
+    }
+  } catch (error) {
+    console.error("[lucky] scheduled draw failed:", error);
+  }
+}
+
+function startScheduler() {
+  if (schedulerStarted) return;
+  schedulerStarted = true;
+  const first = setTimeout(runScheduledDraws, 60 * 1000);
+  const timer = setInterval(runScheduledDraws, 15 * 60 * 1000);
+  (first as any).unref?.();
+  (timer as any).unref?.();
+}
+
+// ---------------------------------------------------------------------------
 // Routes
 // ---------------------------------------------------------------------------
 export function registerLuckyRoutes(app: Express): void {
+  registerMonthlyRoutes(app);
+  startScheduler();
+
   // --- Player app: "I am playing right now" ping (every ~30 seconds) -------
   app.post("/api/play-time/ping", async (req, res) => {
     try {
@@ -244,7 +513,7 @@ export function registerLuckyRoutes(app: Express): void {
       );
       const winners = r.rows.map((row: any) => mapWinner(row, false));
       res.json({
-        settings,
+        settings: publicSettings(settings),
         week: { start: weekStart, end: addDays(weekStart, 6) },
         latest: winners[0] || null,
         past: winners.slice(1),
@@ -273,7 +542,7 @@ export function registerLuckyRoutes(app: Express): void {
         return { date, minutes, done: minutes >= settings.minMinutes, isToday: date === today, isFuture: date > today };
       });
       const qualifiedDays = days.filter((d) => d.done).length;
-      res.json({ weekStart, days, qualifiedDays, eligible: qualifiedDays >= settings.minDays, settings });
+      res.json({ weekStart, days, qualifiedDays, eligible: qualifiedDays >= settings.minDays, settings: publicSettings(settings) });
     } catch (error) {
       console.error("[lucky] progress failed:", error);
       res.status(500).json({ error: "Failed to load progress" });
@@ -339,32 +608,9 @@ export function registerLuckyRoutes(app: Express): void {
       const offset = req.body?.offset === -1 ? -1 : 0;
       const weekStart = addDays(weekStartString(), offset * 7);
       const skipRecent = req.body?.skipRecent !== false;
-
-      const eligible = await getEligible(weekStart, settings);
-      const past = await pool.query(
-        `SELECT user_id, week_start::text AS week_start FROM lucky_winners
-          WHERE week_start >= ($1::date - 28)`,
-        [weekStart],
-      );
-      const sameWeek = new Set(past.rows.filter((p: any) => p.week_start === weekStart).map((p: any) => p.user_id));
-      const recent = new Set(past.rows.map((p: any) => p.user_id));
-      const pool2 = eligible.filter((p) => !sameWeek.has(p.userId) && (!skipRecent || !recent.has(p.userId)));
-
-      if (pool2.length === 0) {
-        return res.status(400).json({
-          error:
-            eligible.length === 0
-              ? "No player has qualified for that week yet."
-              : "Every qualified player has already won recently. Untick the 'skip recent winners' option to include them.",
-        });
-      }
-      const pick = pool2[crypto.randomInt(pool2.length)];
-      const ins = await pool.query(
-        `INSERT INTO lucky_winners (week_start, user_id, display_name, player_code, minutes_played, days_qualified, status)
-         VALUES ($1::date, $2, $3, $4, $5, $6, 'draft') RETURNING id`,
-        [weekStart, pick.userId, pick.displayName, pick.playerCode, pick.totalMinutes, pick.qualifiedDays],
-      );
-      res.json({ ok: true, id: ins.rows[0].id, pickedFrom: pool2.length, winner: pick });
+      const result = await pickWeeklyWinner(weekStart, settings, skipRecent);
+      if (!result.ok) return res.status(400).json({ error: result.error });
+      res.json({ ok: true, id: result.id, pickedFrom: result.pickedFrom, winner: result.winner });
     } catch (error) {
       console.error("[lucky] draw failed:", error);
       res.status(500).json({ error: "Failed to draw a winner" });
@@ -400,6 +646,227 @@ export function registerLuckyRoutes(app: Express): void {
       res.json({ ok: true });
     } catch (error) {
       console.error("[lucky] delete failed:", error);
+      res.status(500).json({ error: "Failed to delete winner" });
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Monthly winners: routes
+// ---------------------------------------------------------------------------
+function mapMonthly(row: any, includePrivate: boolean) {
+  return {
+    id: row.id as number,
+    month: row.month as string,
+    category: row.category as string,
+    categoryLabel: CATEGORY_LABEL[row.category as Category] || (row.category as string),
+    displayName: row.display_name as string,
+    playerCode: row.player_code as string,
+    wins: row.wins as number,
+    gift: row.gift as string,
+    status: row.status as string,
+    announcedAt: row.announced_at ? new Date(row.announced_at).toISOString() : null,
+    ...(includePrivate ? { userId: row.user_id as string, email: (row.email as string) || "" } : {}),
+  };
+}
+
+const MONTHLY_COLUMNS = `m.id, m.month::text AS month, m.category, m.user_id, m.display_name, m.player_code,
+  m.wins, m.gift, m.status, m.announced_at`;
+
+function registerMonthlyRoutes(app: Express): void {
+  // --- Player app: a game was COMPLETED and won (opponent's marbles reached 0)
+  // Games left in the middle never call this, so they never count.
+  app.post("/api/game-complete", async (req, res) => {
+    try {
+      const userId = String(req.body?.userId || "");
+      const mode = req.body?.mode;
+      if (!userId || !isCategory(mode)) return res.status(400).json({ error: "userId and a valid mode are required" });
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ error: "User not found" });
+      await ensureTables();
+
+      const recent = await pool.query(
+        `SELECT 1 FROM monthly_game_wins WHERE user_id = $1 AND created_at > now() - ($2::int * interval '1 second') LIMIT 1`,
+        [userId, MIN_SECONDS_BETWEEN_GAMES],
+      );
+      if (recent.rowCount) return res.json({ ok: true, counted: false, reason: "too_fast" });
+
+      let opponentId: string | null = null;
+      if (mode !== "ai") {
+        const roomCode = String(req.body?.roomCode || "");
+        if (!roomCode || roomCode.startsWith("TOUR_")) return res.json({ ok: true, counted: false, reason: "not_counted_room" });
+        const room = await storage.getGameRoom(roomCode);
+        if (room) {
+          if (room.player1Id !== userId && room.player2Id !== userId) {
+            return res.json({ ok: true, counted: false, reason: "not_in_room" });
+          }
+          opponentId = (room.player1Id === userId ? room.player2Id : room.player1Id) || null;
+        }
+        if (!opponentId) opponentId = String(req.body?.opponentId || "") || null;
+        if (!opponentId || opponentId === userId) return res.json({ ok: true, counted: false, reason: "no_opponent" });
+        const opp = await storage.getUser(opponentId);
+        if (!opp) return res.json({ ok: true, counted: false, reason: "no_opponent" });
+
+        const pair = await pool.query(
+          `SELECT COUNT(*)::int AS n FROM monthly_game_wins
+            WHERE user_id = $1 AND opponent_id = $2 AND category = $3 AND win_month = $4::date`,
+          [userId, opponentId, mode, monthStartString()],
+        );
+        if (pair.rows[0].n >= PAIR_CAP_PER_MONTH) return res.json({ ok: true, counted: false, reason: "pair_cap" });
+      }
+
+      await pool.query(
+        `INSERT INTO monthly_game_wins (user_id, category, opponent_id, win_month) VALUES ($1, $2, $3, $4::date)`,
+        [userId, mode, opponentId, monthStartString()],
+      );
+      res.json({ ok: true, counted: true });
+    } catch (error) {
+      console.error("[lucky] game-complete failed:", error);
+      res.status(500).json({ error: "Failed to record completed game" });
+    }
+  });
+
+  // --- Public: this month's top players + announced monthly winners --------
+  app.get("/api/lucky/monthly/current", async (_req, res) => {
+    try {
+      const settings = await getSettings();
+      const month = monthStartString();
+      const leaders: Record<string, { displayName: string; playerCode: string; wins: number }[]> = {};
+      for (const cat of CATEGORIES) {
+        const rows = await monthlyStandings(month, cat);
+        leaders[cat] = rows.slice(0, 3).map((r) => ({ displayName: r.displayName, playerCode: r.playerCode, wins: r.wins }));
+      }
+      const w = await pool.query(
+        `SELECT ${MONTHLY_COLUMNS} FROM monthly_winners m
+          WHERE m.status = 'announced' ORDER BY m.month DESC, m.category ASC LIMIT 18`,
+      );
+      res.json({
+        month,
+        minWins: settings.minMonthlyWins,
+        categories: CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABEL[c] })),
+        leaders,
+        winners: w.rows.map((row: any) => mapMonthly(row, false)),
+      });
+    } catch (error) {
+      console.error("[lucky] monthly current failed:", error);
+      res.status(500).json({ error: "Failed to load monthly winners" });
+    }
+  });
+
+  // --- Public: one player's counted wins this month -------------------------
+  app.get("/api/lucky/monthly/progress/:userId", async (req, res) => {
+    try {
+      const settings = await getSettings();
+      const month = monthStartString();
+      const r = await pool.query(
+        `SELECT category, COUNT(*)::int AS wins FROM monthly_game_wins
+          WHERE user_id = $1 AND win_month = $2::date GROUP BY category`,
+        [req.params.userId, month],
+      );
+      const wins: Record<string, number> = { ai: 0, friend: 0, random: 0 };
+      r.rows.forEach((row: any) => (wins[row.category] = row.wins));
+      res.json({ month, minWins: settings.minMonthlyWins, wins });
+    } catch (error) {
+      console.error("[lucky] monthly progress failed:", error);
+      res.status(500).json({ error: "Failed to load progress" });
+    }
+  });
+
+  // --- Admin ------------------------------------------------------------------
+  app.get("/api/admin/lucky/monthly", async (req, res) => {
+    try {
+      if (!requireAdmin(req, res)) return;
+      const settings = await getSettings();
+      const offset = req.query.offset === "-1" ? -1 : 0;
+      const month = offset === -1 ? prevMonthStart(monthStartString()) : monthStartString();
+      const standings: Record<string, any[]> = {};
+      for (const cat of CATEGORIES) standings[cat] = (await monthlyStandings(month, cat)).slice(0, 10);
+      const w = await pool.query(
+        `SELECT ${MONTHLY_COLUMNS}, u.email FROM monthly_winners m
+           LEFT JOIN users u ON u.id = m.user_id
+          ORDER BY m.month DESC, m.category ASC LIMIT 30`,
+      );
+      res.json({
+        month,
+        settings: {
+          autoWeekly: settings.autoWeekly,
+          autoMonthly: settings.autoMonthly,
+          minMonthlyWins: settings.minMonthlyWins,
+          lastAutoNote: settings.lastAutoNote,
+          lastAutoAt: settings.lastAutoAt,
+        },
+        categories: CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABEL[c] })),
+        standings,
+        winners: w.rows.map((row: any) => mapMonthly(row, true)),
+      });
+    } catch (error) {
+      console.error("[lucky] admin monthly failed:", error);
+      res.status(500).json({ error: "Failed to load monthly data" });
+    }
+  });
+
+  app.post("/api/admin/lucky/auto-settings", async (req, res) => {
+    try {
+      if (!requireAdmin(req, res)) return;
+      await ensureTables();
+      const cur = await getSettings();
+      const autoWeekly = typeof req.body?.autoWeekly === "boolean" ? req.body.autoWeekly : cur.autoWeekly;
+      const autoMonthly = typeof req.body?.autoMonthly === "boolean" ? req.body.autoMonthly : cur.autoMonthly;
+      const minWins = req.body?.minMonthlyWins === undefined ? cur.minMonthlyWins : Math.round(Number(req.body.minMonthlyWins));
+      if (!(minWins >= 1 && minWins <= 1000)) return res.status(400).json({ error: "Minimum wins must be 1-1000." });
+      await pool.query(`UPDATE lucky_settings SET auto_weekly = $1, auto_monthly = $2, min_monthly_wins = $3 WHERE id = 1`, [
+        autoWeekly,
+        autoMonthly,
+        minWins,
+      ]);
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("[lucky] auto-settings failed:", error);
+      res.status(500).json({ error: "Failed to save settings" });
+    }
+  });
+
+  app.post("/api/admin/lucky/monthly/draw", async (req, res) => {
+    try {
+      if (!requireAdmin(req, res)) return;
+      const settings = await getSettings();
+      const month = req.body?.offset === -1 ? prevMonthStart(monthStartString()) : monthStartString();
+      const result = await runMonthlyDraw(month, settings);
+      res.json({ ok: true, ...result });
+    } catch (error) {
+      console.error("[lucky] monthly draw failed:", error);
+      res.status(500).json({ error: "Failed to draw monthly winners" });
+    }
+  });
+
+  app.post("/api/admin/lucky/monthly/announce", async (req, res) => {
+    try {
+      if (!requireAdmin(req, res)) return;
+      await ensureTables();
+      const id = Number(req.body?.id);
+      const gift = String(req.body?.gift || "").trim().slice(0, 200);
+      if (!id) return res.status(400).json({ error: "Winner id required" });
+      if (!gift) return res.status(400).json({ error: "Please write the gift (goodies or voucher, no cash)." });
+      const r = await pool.query(
+        "UPDATE monthly_winners SET gift = $2, status = 'announced', announced_at = COALESCE(announced_at, now()) WHERE id = $1 RETURNING id",
+        [id, gift],
+      );
+      if (r.rowCount === 0) return res.status(404).json({ error: "Winner not found" });
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("[lucky] monthly announce failed:", error);
+      res.status(500).json({ error: "Failed to announce winner" });
+    }
+  });
+
+  app.delete("/api/admin/lucky/monthly/winners/:id", async (req, res) => {
+    try {
+      if (!requireAdmin(req, res)) return;
+      await ensureTables();
+      await pool.query("DELETE FROM monthly_winners WHERE id = $1", [Number(req.params.id)]);
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("[lucky] monthly delete failed:", error);
       res.status(500).json({ error: "Failed to delete winner" });
     }
   });

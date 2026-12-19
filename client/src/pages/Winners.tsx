@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
 import { Gift, Trophy, Clock, CheckCircle2, Circle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import MonthlyWinnersPublic from "@/components/MonthlyWinnersPublic";
 
 interface Winner {
   id: number;
@@ -230,7 +231,8 @@ export default function Winners() {
               </li>
             </ul>
             <p className="text-sm text-white/80 mt-3">
-              Also, the player who is #1 on the{" "}
+              A player who wins the weekly gift can win again from the next month. Also, every month 3 more players
+              win a gift in the Monthly Winners contest below, and the player who is #1 on the{" "}
               <Link href="/leaderboard" className="text-[#FFE28A] underline">
                 Leaderboard
               </Link>{" "}
@@ -238,6 +240,8 @@ export default function Winners() {
             </p>
           </CardContent>
         </Card>
+
+        <MonthlyWinnersPublic />
 
         {/* Past winners */}
         <Card className="border border-white/20 bg-white/10">

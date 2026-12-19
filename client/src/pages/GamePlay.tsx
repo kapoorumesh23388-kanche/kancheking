@@ -253,6 +253,12 @@ export default function GamePlay() {
       // Permanently raise this player's AI difficulty for their next match
       const userId = localStorage.getItem("userId");
       if (userId) {
+        // A COMPLETE game against the AI was just won — counted for the Monthly Winners contest.
+        fetch("/api/game-complete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId, mode: "ai" }),
+        }).catch(() => {});
         fetch("/api/ai-opponent/level-up", {
           method: "POST",
           headers: { "Content-Type": "application/json" },

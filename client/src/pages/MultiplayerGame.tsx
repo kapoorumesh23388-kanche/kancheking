@@ -226,6 +226,22 @@ export default function MultiplayerGame() {
     if (opponentMarbles <= 0 && opponentConnected && !showCelebration) {
       setShowCelebration(true);
 
+      // A COMPLETE game was just won (opponent has no marbles left). This is
+      // what the Monthly Winners contest counts; games left halfway never get here.
+      if (!roomCode?.startsWith("TOUR_")) {
+        const uid = localStorage.getItem("userId") || playerId;
+        fetch("/api/game-complete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId: uid,
+            mode: window.location.pathname.includes("random") ? "random" : "friend",
+            roomCode,
+            opponentId: opponentIdRef.current,
+          }),
+        }).catch(() => {});
+      }
+
       // If this room is a tournament bracket match (roomCode format
       // "TOUR_<tournamentId>_R<round>_M<matchNum>"), this is the exact
       // moment the match is actually decided — record it so the bracket
