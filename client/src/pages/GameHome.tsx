@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Volume2, VolumeX, SlidersHorizontal, Lock, MessageSquare, Share2, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { LIVE_GAMES } from "@/lib/games";
+import SocialLinks from "@/components/SocialLinks";
 
 // Home screen for signed-in players: the game-style layout from the final mockup.
 // Home.tsx keeps all the background logic (music, daily bonus, wallet sync) and
@@ -256,6 +257,9 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
             </Link>
           </div>
         )}
+
+        {/* Social links (set in Admin panel) */}
+        <SocialLinks className="mt-3" />
 
         {/* Legal links (kept reachable inside the app) */}
         <nav className="flex justify-center gap-6 text-[14px] md:text-base text-white/75 mt-2" aria-label="Legal">

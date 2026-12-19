@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Plus, Trash2, Loader2, LogOut, Settings, Pencil, Users, TrendingUp, BarChart3, Clock, Eye, DollarSign, Newspaper } from "lucide-react";
 import BlogManagementSection from "@/components/BlogManagementSection";
+import SocialLinksAdmin from "@/components/SocialLinksAdmin";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
@@ -322,6 +323,8 @@ export default function Admin() {
             </CardContent>
           </Card>
         )}
+
+        <SocialLinksAdmin />
 
         {/* Blog Management */}
         {showBlogManagement && (
