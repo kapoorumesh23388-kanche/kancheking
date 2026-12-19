@@ -27,6 +27,7 @@ export default function SocialLinksAdmin() {
       const res = await apiRequest("POST", "/api/admin/settings/social", {
         instagram: instagram.trim(),
         youtube: youtube.trim(),
+        adminId: localStorage.getItem("userId"),
       });
       if (!res.ok) throw new Error("failed");
       try {
@@ -36,8 +37,15 @@ export default function SocialLinksAdmin() {
         /* ignore */
       }
       toast({ title: "Saved", description: "Social links updated for everyone." });
-    } catch {
-      toast({ title: "Error", description: "Could not save social links.", variant: "destructive" });
+    } catch (e: any) {
+      const denied = String(e?.message || "").startsWith("403");
+      toast({
+        title: "Error",
+        description: denied
+          ? "Admin access nahi mila. Is browser mein admin player account se login karke dobara try karo."
+          : "Could not save social links.",
+        variant: "destructive",
+      });
     } finally {
       setSaving(false);
     }

@@ -1483,7 +1483,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/admin/settings/social", async (req, res) => {
     try {
-      const userId = req.headers['x-user-id'] as string;
+      const userId = (req.body?.adminId || req.headers['x-user-id']) as string;
       const isAdmin = await checkAdminAuth(userId);
       if (!isAdmin) {
         return res.status(403).json({ error: "Access denied. Admin privileges required." });
