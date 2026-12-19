@@ -5,7 +5,7 @@ import { storage } from "./storage";
 import { generateOTP, sendLoginOTPEmail, verifyLoginOTP, sendAdminNotificationEmail, sendRedeemOTPEmail, verifyRedeemOTP, sendVoucherEmail } from "./emailService";
 import { pickAffiliatedOffer } from "./cuelinksClient";
 import { handleNewConnection } from "./ws-manager";
-import { registerLuckyRoutes, createAdminToken } from "./lucky";
+import { registerLuckyRoutes, createAdminToken, verifyAdminToken } from "./lucky";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // --- Brand Vouchers: shared helper ---
@@ -1483,8 +1483,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/admin/settings/social", async (req, res) => {
     try {
+      const tokenAdmin = verifyAdminToken(req.headers['x-admin-token']);
       const userId = (req.body?.adminId || req.headers['x-user-id']) as string;
-      const isAdmin = await checkAdminAuth(userId);
+      const isAdmin = !!tokenAdmin || (await checkAdminAuth(userId));
       if (!isAdmin) {
         return res.status(403).json({ error: "Access denied. Admin privileges required." });
       }

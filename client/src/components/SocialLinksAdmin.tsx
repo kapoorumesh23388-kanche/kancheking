@@ -3,7 +3,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
 
 export default function SocialLinksAdmin() {
   const { toast } = useToast();
@@ -24,11 +23,20 @@ export default function SocialLinksAdmin() {
   const save = async () => {
     setSaving(true);
     try {
-      const res = await apiRequest("POST", "/api/admin/settings/social", {
-        instagram: instagram.trim(),
-        youtube: youtube.trim(),
-        adminId: localStorage.getItem("userId"),
+      const res = await fetch("/api/admin/settings/social", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-token": localStorage.getItem("adminToken") || "",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          instagram: instagram.trim(),
+          youtube: youtube.trim(),
+          adminId: localStorage.getItem("userId"),
+        }),
       });
+      if (res.status === 403 || res.status === 401) throw new Error("403");
       if (!res.ok) throw new Error("failed");
       try {
         localStorage.setItem("socialInstagram", instagram.trim());
@@ -42,7 +50,7 @@ export default function SocialLinksAdmin() {
       toast({
         title: "Error",
         description: denied
-          ? "Admin access nahi mila. Is browser mein admin player account se login karke dobara try karo."
+          ? "Admin login expire ho gaya. Logout karke admin OTP se dobara login karo, phir Save karo."
           : "Could not save social links.",
         variant: "destructive",
       });
