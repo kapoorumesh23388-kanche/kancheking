@@ -11,6 +11,7 @@ import { Volume2, VolumeX } from "lucide-react";
 import { checkAndClaimDailyLoginBonus, initializeDailyRewards } from "@/lib/rewardsStorage";
 import { syncWalletFromServer } from "@/lib/marbleStorage";
 import GameHome from "@/pages/GameHome";
+import DownloadApp, { PLAY_STORE_URL } from "@/components/DownloadApp";
 
 export default function Home() {
   const { language, setLanguage } = useLanguage();
@@ -238,6 +239,8 @@ export default function Home() {
         </div>
       </div>
 
+      <DownloadApp />
+
       {/* Content section for search engines and new visitors — the homepage
           previously had almost no text of its own (just a title and a
           button), which likely contributed to Google flagging the site as
@@ -334,6 +337,9 @@ export default function Home() {
                   </svg>
                 </a>
               )}
+              <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className="text-[#00D9FF] hover:text-[#E91E8C] transition-colors" data-testid="link-footer-play-store">
+                Google Play
+              </a>
               <Link href="/about" className="text-[#00D9FF] hover:text-[#E91E8C] transition-colors" data-testid="link-about">
                 About Us
               </Link>
