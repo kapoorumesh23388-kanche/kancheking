@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import type { CatalogItem } from "@shared/schema";
+import { GIFT_PROGRAM } from "@/lib/giftProgram";
 import { isAdMobAvailable, showRewardedAd } from "@/lib/admob";
 import {
   getTotalMarbles,
@@ -725,6 +726,17 @@ export default function Shop() {
             <div className="text-center mb-2">
               <p className="text-muted-foreground text-sm">Exclusive items redeemable with Reward Points. Updated quarterly by admin.</p>
             </div>
+            {catalogItems.length === 0 && (
+              <Card className="bg-yellow-500/10 border-yellow-500/40" data-testid="notice-gift-start">
+                <CardContent className="pt-5 pb-5 text-center">
+                  <p className="font-semibold text-yellow-200">Goodies and vouchers are coming to this catalog soon</p>
+                  <p className="text-sm text-yellow-100/80 mt-1">
+                    They will be added here after Kanche King reaches {GIFT_PROGRAM.milestone} downloads on Google Play.
+                    Your Reward Points keep adding up, and you can convert them into marbles any time in the Points tab.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
             {catalogItems.length === 0 ? (
               <Card className="bg-blue-500/10 border-blue-500/30">
                 <CardContent className="pt-6 text-center py-10">

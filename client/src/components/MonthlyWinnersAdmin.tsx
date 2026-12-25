@@ -33,6 +33,8 @@ interface Overview {
     minMonthlyWins: number;
     lastAutoNote: string | null;
     lastAutoAt: string | null;
+    contestsActive: boolean;
+    contestsStartedAt: string | null;
   };
   categories: { key: string; label: string }[];
   standings: Record<string, Row[]>;
@@ -46,6 +48,7 @@ export default function MonthlyWinnersAdmin({ call }: { call: Call }) {
   const [autoWeekly, setAutoWeekly] = useState(true);
   const [autoMonthly, setAutoMonthly] = useState(true);
   const [minWins, setMinWins] = useState("5");
+  const [contestsActive, setContestsActive] = useState(false);
   const [gifts, setGifts] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
@@ -55,6 +58,7 @@ export default function MonthlyWinnersAdmin({ call }: { call: Call }) {
       setAutoWeekly(json.settings.autoWeekly);
       setAutoMonthly(json.settings.autoMonthly);
       setMinWins(String(json.settings.minMonthlyWins));
+      setContestsActive(json.settings.contestsActive);
       setGifts((prev) => {
         const next = { ...prev };
         json.winners.forEach((w) => {
@@ -85,9 +89,33 @@ export default function MonthlyWinnersAdmin({ call }: { call: Call }) {
     <>
       <Card>
         <CardHeader>
-          <CardTitle>Automatic draws</CardTitle>
+          <CardTitle>Contest switch and automatic draws</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          <div className="rounded-lg border border-yellow-500/50 bg-yellow-500/10 p-3 space-y-2">
+            <p className="font-semibold">
+              Weekly and Monthly Winner contests are{" "}
+              <span className={data?.settings.contestsActive ? "text-green-400" : "text-yellow-300"}>
+                {data?.settings.contestsActive ? `LIVE (since ${data.settings.contestsStartedAt})` : "NOT STARTED"}
+              </span>
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Keep this OFF until Kanche King has 10,000 downloads on Google Play. While it is off, nothing is drawn
+              automatically and no winner can be announced. When you switch it on, only weeks and months that begin
+              on or after that day count.
+            </p>
+            <Button
+              variant={data?.settings.contestsActive ? "destructive" : "default"}
+              onClick={() => {
+                const turnOn = !data?.settings.contestsActive;
+                if (turnOn && !window.confirm("Start the contests now? Only do this after 10,000 downloads.")) return;
+                run(() => call("POST", "/api/admin/lucky/contest-status", { active: turnOn }), turnOn ? "Contests are now LIVE." : "Contests switched OFF.");
+              }}
+              data-testid="button-contest-switch"
+            >
+              {data?.settings.contestsActive ? "Switch contests OFF" : "Start the contests (after 10,000 downloads)"}
+            </Button>
+          </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={autoWeekly} onChange={(e) => setAutoWeekly(e.target.checked)} data-testid="check-auto-weekly" />
             Weekly winner: draw automatically every Monday 10:00 AM (India time) for the week that just ended

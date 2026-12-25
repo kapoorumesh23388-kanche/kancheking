@@ -103,6 +103,9 @@ function ensureTables(): Promise<void> {
       await pool.query(`ALTER TABLE lucky_settings ADD COLUMN IF NOT EXISTS last_auto_month date`);
       await pool.query(`ALTER TABLE lucky_settings ADD COLUMN IF NOT EXISTS last_auto_note text`);
       await pool.query(`ALTER TABLE lucky_settings ADD COLUMN IF NOT EXISTS last_auto_at timestamptz`);
+      // Contests (weekly + monthly winners) stay OFF until the admin switches them on (after 10,000 downloads).
+      await pool.query(`ALTER TABLE lucky_settings ADD COLUMN IF NOT EXISTS contests_active boolean NOT NULL DEFAULT false`);
+      await pool.query(`ALTER TABLE lucky_settings ADD COLUMN IF NOT EXISTS contests_started_at date`);
       await pool.query(`CREATE TABLE IF NOT EXISTS monthly_game_wins (
         id serial PRIMARY KEY,
         user_id varchar NOT NULL,
@@ -194,13 +197,16 @@ interface Settings {
   minMonthlyWins: number;
   lastAutoNote: string | null;
   lastAutoAt: string | null;
+  contestsActive: boolean;
+  contestsStartedAt: string | null;
 }
 
 async function getSettings(): Promise<Settings> {
   await ensureTables();
   const r = await pool.query(
     `SELECT min_minutes, min_days, next_draw_at, auto_weekly, auto_monthly, min_monthly_wins,
-            last_auto_note, last_auto_at FROM lucky_settings WHERE id = 1`,
+            last_auto_note, last_auto_at, contests_active, contests_started_at::text AS contests_started_at
+       FROM lucky_settings WHERE id = 1`,
   );
   const row = r.rows[0];
   return {
@@ -212,12 +218,14 @@ async function getSettings(): Promise<Settings> {
     minMonthlyWins: row.min_monthly_wins,
     lastAutoNote: row.last_auto_note || null,
     lastAutoAt: row.last_auto_at ? new Date(row.last_auto_at).toISOString() : null,
+    contestsActive: !!row.contests_active,
+    contestsStartedAt: row.contests_started_at || null,
   };
 }
 
 /** What the public Winners page may see (no admin-only fields). */
 function publicSettings(s: Settings) {
-  return { minMinutes: s.minMinutes, minDays: s.minDays, nextDrawAt: s.nextDrawAt, minMonthlyWins: s.minMonthlyWins };
+  return { minMinutes: s.minMinutes, minDays: s.minDays, nextDrawAt: s.nextDrawAt, minMonthlyWins: s.minMonthlyWins, contestsActive: s.contestsActive };
 }
 
 async function getEligible(weekStart: string, s: Settings) {
@@ -416,7 +424,7 @@ async function runScheduledDraws() {
 
     // Weekly: from Monday 10:00 IST, draw for the week that just ended (once).
     const thisWeek = weekStartString();
-    if (s.autoWeekly && Date.now() >= Date.parse(`${thisWeek}T${hh}:00:00+05:30`)) {
+    if (s.contestsActive && s.contestsStartedAt && s.autoWeekly && Date.now() >= Date.parse(`${thisWeek}T${hh}:00:00+05:30`)) {
       const claim = await pool.query(
         `UPDATE lucky_settings SET last_auto_week = $1::date
           WHERE id = 1 AND (last_auto_week IS NULL OR last_auto_week < $1::date) RETURNING id`,
@@ -424,6 +432,9 @@ async function runScheduledDraws() {
       );
       if (claim.rowCount) {
         const lastWeek = addDays(thisWeek, -7);
+        if (lastWeek < (s.contestsStartedAt as string)) {
+          await saveAutoNote(`Weekly (${lastWeek}): this week began before the contest started (${s.contestsStartedAt}), so no draw.`);
+        } else {
         const exists = await pool.query(`SELECT 1 FROM lucky_winners WHERE week_start = $1::date LIMIT 1`, [lastWeek]);
         if (exists.rowCount) {
           await saveAutoNote(`Weekly (${lastWeek}): a winner already existed, nothing drawn.`);
@@ -435,12 +446,13 @@ async function runScheduledDraws() {
               : `Weekly (${lastWeek}): ${r.error}`,
           );
         }
+        }
       }
     }
 
     // Monthly: from the 1st 10:00 IST, draw for the month that just ended (once).
     const thisMonth = monthStartString();
-    if (s.autoMonthly && Date.now() >= Date.parse(`${thisMonth}T${hh}:00:00+05:30`)) {
+    if (s.contestsActive && s.contestsStartedAt && s.autoMonthly && Date.now() >= Date.parse(`${thisMonth}T${hh}:00:00+05:30`)) {
       const claim = await pool.query(
         `UPDATE lucky_settings SET last_auto_month = $1::date
           WHERE id = 1 AND (last_auto_month IS NULL OR last_auto_month < $1::date) RETURNING id`,
@@ -448,8 +460,12 @@ async function runScheduledDraws() {
       );
       if (claim.rowCount) {
         const lastMonth = prevMonthStart(thisMonth);
-        const r = await runMonthlyDraw(lastMonth, s);
-        await saveAutoNote(`Monthly (${lastMonth.slice(0, 7)}): ${r.created} drafted. ${r.notes.join(" | ")}`);
+        if (lastMonth < (s.contestsStartedAt as string)) {
+          await saveAutoNote(`Monthly (${lastMonth.slice(0, 7)}): this month began before the contest started (${s.contestsStartedAt}), so no draw.`);
+        } else {
+          const r = await runMonthlyDraw(lastMonth, s);
+          await saveAutoNote(`Monthly (${lastMonth.slice(0, 7)}): ${r.created} drafted. ${r.notes.join(" | ")}`);
+        }
       }
     }
   } catch (error) {
@@ -622,6 +638,7 @@ export function registerLuckyRoutes(app: Express): void {
     try {
       if (!requireAdmin(req, res)) return;
       await ensureTables();
+      if (!(await getSettings()).contestsActive) return res.status(400).json({ error: "The contests have not started yet. Turn them on first (only after 10,000 downloads)." });
       const id = Number(req.body?.id);
       const gift = String(req.body?.gift || "").trim().slice(0, 200);
       if (!id) return res.status(400).json({ error: "Winner id required" });
@@ -742,6 +759,7 @@ function registerMonthlyRoutes(app: Express): void {
       );
       res.json({
         month,
+        contestsActive: settings.contestsActive,
         minWins: settings.minMonthlyWins,
         categories: CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABEL[c] })),
         leaders,
@@ -794,6 +812,8 @@ function registerMonthlyRoutes(app: Express): void {
           minMonthlyWins: settings.minMonthlyWins,
           lastAutoNote: settings.lastAutoNote,
           lastAutoAt: settings.lastAutoAt,
+          contestsActive: settings.contestsActive,
+          contestsStartedAt: settings.contestsStartedAt,
         },
         categories: CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABEL[c] })),
         standings,
@@ -802,6 +822,25 @@ function registerMonthlyRoutes(app: Express): void {
     } catch (error) {
       console.error("[lucky] admin monthly failed:", error);
       res.status(500).json({ error: "Failed to load monthly data" });
+    }
+  });
+
+  app.post("/api/admin/lucky/contest-status", async (req, res) => {
+    try {
+      if (!requireAdmin(req, res)) return;
+      await ensureTables();
+      const active = req.body?.active === true;
+      const cur = await getSettings();
+      if (active && !cur.contestsActive) {
+        // Going live: only weeks/months that BEGIN on or after today count.
+        await pool.query(`UPDATE lucky_settings SET contests_active = true, contests_started_at = $1::date WHERE id = 1`, [istDateString()]);
+      } else if (!active) {
+        await pool.query(`UPDATE lucky_settings SET contests_active = false WHERE id = 1`);
+      }
+      res.json({ ok: true, settings: await getSettings() });
+    } catch (error) {
+      console.error("[lucky] contest-status failed:", error);
+      res.status(500).json({ error: "Failed to change the contest status" });
     }
   });
 
@@ -843,6 +882,7 @@ function registerMonthlyRoutes(app: Express): void {
     try {
       if (!requireAdmin(req, res)) return;
       await ensureTables();
+      if (!(await getSettings()).contestsActive) return res.status(400).json({ error: "The contests have not started yet. Turn them on first (only after 10,000 downloads)." });
       const id = Number(req.body?.id);
       const gift = String(req.body?.gift || "").trim().slice(0, 200);
       if (!id) return res.status(400).json({ error: "Winner id required" });

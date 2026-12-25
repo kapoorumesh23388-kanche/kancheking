@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarDays } from "lucide-react";
+import { GIFT_PROGRAM } from "@/lib/giftProgram";
 
 interface MonthlyWinner {
   id: number;
@@ -13,6 +14,7 @@ interface MonthlyWinner {
   gift: string;
 }
 interface Current {
+  contestsActive?: boolean;
   month: string;
   minWins: number;
   categories: { key: string; label: string }[];
@@ -41,6 +43,23 @@ export default function MonthlyWinnersPublic() {
   });
 
   if (!data) return null;
+  if (data.contestsActive === false) {
+    return (
+      <Card className="border-2 border-[#2BD36B]/50 bg-gradient-to-br from-[#2BD36B]/15 to-[#F5B82E]/10" data-testid="card-monthly-not-started">
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center gap-2 text-[#FFE28A]">
+            <CalendarDays className="w-5 h-5" /> Monthly Winners
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-white/90">
+            Every month 3 players will win a gift, one for each category: Player vs AI, Challenge Friend and Random Players.
+            This contest starts after Kanche King reaches {GIFT_PROGRAM.milestone} downloads on Google Play. No winners are picked before that.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   // Announced winners, grouped by month (newest first).
   const byMonth = new Map<string, MonthlyWinner[]>();

@@ -5,6 +5,7 @@ import { Helmet } from "react-helmet-async";
 import { Gift, Trophy, Clock, CheckCircle2, Circle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import MonthlyWinnersPublic from "@/components/MonthlyWinnersPublic";
+import { GIFT_PROGRAM } from "@/lib/giftProgram";
 
 interface Winner {
   id: number;
@@ -19,6 +20,7 @@ interface Settings {
   minMinutes: number;
   minDays: number;
   nextDrawAt: string | null;
+  contestsActive?: boolean;
 }
 interface LuckyCurrent {
   settings: Settings;
@@ -72,6 +74,7 @@ export default function Winners() {
 
   const settings = data?.settings;
   const latest = data?.latest || null;
+  const notStarted = settings?.contestsActive === false;
 
   return (
     <div className="min-h-screen pt-24 pb-16">
@@ -95,7 +98,21 @@ export default function Winners() {
           <p className="text-white/85 mt-1">Play every day. One lucky player wins a gift every week.</p>
         </div>
 
+        {notStarted && (
+          <Card className="border-2 border-[#F5B82E]/60 bg-[#F5B82E]/10" data-testid="card-contests-not-started">
+            <CardContent className="py-5 text-center space-y-2">
+              <p className="text-lg font-bold text-[#FFE28A]">The winner contests start soon</p>
+              <p className="text-white/90 text-sm md:text-base">
+                The Weekly Lucky Winner and Monthly Winners contests will start only after Kanche King reaches{" "}
+                <b>{GIFT_PROGRAM.milestone} downloads</b> on Google Play. No winners are picked before that.
+                Until then, keep playing and earning Reward Points.
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
         {/* This week's winner */}
+        {!notStarted && (<>
         <Card className="border-2 border-[#F5B82E]/60 bg-gradient-to-br from-[#F5B82E]/20 to-[#2BD36B]/10">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-[#FFE28A]">
@@ -205,6 +222,8 @@ export default function Winners() {
           </CardContent>
         </Card>
 
+        </>)}
+
         {/* How to enter */}
         <Card className="border border-white/20 bg-white/10">
           <CardHeader className="pb-2">
@@ -222,6 +241,12 @@ export default function Winners() {
               <li>Only active time on a game screen counts. Leaving the app open or idle does not.</li>
               <li>The winner is picked at random from all players who qualified that week.</li>
               <li>Gifts are goodies or vouchers. Never cash.</li>
+              {notStarted && (
+                <li>
+                  The contest starts after Kanche King reaches <b>{GIFT_PROGRAM.milestone} downloads</b> on Google Play.
+                  There are no winners before that.
+                </li>
+              )}
               <li>
                 The winner's name and Player ID are shown on this page.{" "}
                 <Link href="/terms" className="text-[#FFE28A] underline">
