@@ -333,8 +333,6 @@ const CATEGORY_LABEL: Record<Category, string> = {
   friend: "Challenge Friend",
   random: "Random Players",
 };
-/** The same two players can give each other at most this many counted wins per month. */
-const PAIR_CAP_PER_MONTH = 3;
 /** A single player cannot record two completed games closer together than this. */
 const MIN_SECONDS_BETWEEN_GAMES = 45;
 
@@ -723,13 +721,6 @@ function registerMonthlyRoutes(app: Express): void {
         if (!opponentId || opponentId === userId) return res.json({ ok: true, counted: false, reason: "no_opponent" });
         const opp = await storage.getUser(opponentId);
         if (!opp) return res.json({ ok: true, counted: false, reason: "no_opponent" });
-
-        const pair = await pool.query(
-          `SELECT COUNT(*)::int AS n FROM monthly_game_wins
-            WHERE user_id = $1 AND opponent_id = $2 AND category = $3 AND win_month = $4::date`,
-          [userId, opponentId, mode, monthStartString()],
-        );
-        if (pair.rows[0].n >= PAIR_CAP_PER_MONTH) return res.json({ ok: true, counted: false, reason: "pair_cap" });
       }
 
       await pool.query(
@@ -768,6 +759,31 @@ function registerMonthlyRoutes(app: Express): void {
     } catch (error) {
       console.error("[lucky] monthly current failed:", error);
       res.status(500).json({ error: "Failed to load monthly winners" });
+    }
+  });
+
+  // --- Public: has this player won something (weekly or monthly) that is announced? ---
+  app.get("/api/lucky/my-wins/:userId", async (req, res) => {
+    try {
+      await ensureTables();
+      const uid = String(req.params.userId || "");
+      const wk = await pool.query(
+        `SELECT week_start::text AS week_start, gift FROM lucky_winners
+          WHERE user_id = $1 AND status = 'announced' ORDER BY week_start DESC LIMIT 20`, [uid]);
+      const mo = await pool.query(
+        `SELECT month::text AS month, category, gift FROM monthly_winners
+          WHERE user_id = $1 AND status = 'announced' ORDER BY month DESC LIMIT 20`, [uid]);
+      const u: any = await storage.getUser(uid);
+      res.json({
+        wins: [
+          ...wk.rows.map((r: any) => ({ kind: "weekly", when: r.week_start, gift: r.gift })),
+          ...mo.rows.map((r: any) => ({ kind: "monthly", when: r.month, label: CATEGORY_LABEL[r.category as Category] || r.category, gift: r.gift })),
+        ],
+        verified: !!(u && u.email && u.isAgeVerified),
+      });
+    } catch (error) {
+      console.error("[lucky] my-wins failed:", error);
+      res.status(500).json({ error: "Failed to load wins" });
     }
   });
 

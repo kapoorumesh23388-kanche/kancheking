@@ -45,6 +45,8 @@ import PostLoginSplash from "@/components/PostLoginSplash";
 import Winners from "@/pages/Winners";
 import AdminLucky from "@/pages/AdminLucky";
 import GameBackdrop from "@/components/GameBackdrop";
+import StartGate from "@/components/StartGate";
+import ClaimAccount from "@/pages/ClaimAccount";
 
 // Paths that must be reachable WITHOUT the email-OTP onboarding wall.
 // Google's AdSense reviewer/crawler visits these as a logged-out visitor —
@@ -57,7 +59,7 @@ import GameBackdrop from "@/components/GameBackdrop";
 // "/" is included because it's the page most likely to be crawled first —
 // without it, every anonymous visit (crawler or a genuinely new player)
 // was replaced by the bare signup wall instead of the actual homepage.
-const PUBLIC_PATHS = ["/", "/about", "/blog", "/terms", "/privacy", "/join", "/winners"];
+const PUBLIC_PATHS = ["/", "/about", "/blog", "/terms", "/privacy", "/join", "/winners", "/onboarding"];
 
 function isPublicPath(path: string): boolean {
   // exact match ("/blog") or nested match ("/blog/some-post-id")
@@ -68,14 +70,16 @@ function Router({ needsOnboarding }: { needsOnboarding: boolean }) {
   const [location] = useLocation();
 
   // Redirect to onboarding if needed (except for public/whitelisted pages)
+  // Nobody is forced to sign up with an email any more: they get "Play Now" (18+ tap) or can log in.
   if (needsOnboarding && !isPublicPath(location)) {
-    return <OnboardingProfile />;
+    return <StartGate />;
   }
 
   return (
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/onboarding" component={OnboardingProfile} />
+      <Route path="/claim" component={ClaimAccount} />
       <Route path="/join" component={JoinInvite} />
       <Route path="/winners" component={Winners} />
       <Route path="/admin/lucky" component={AdminLucky} />

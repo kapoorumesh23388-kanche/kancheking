@@ -4,6 +4,7 @@ import { Volume2, VolumeX, SlidersHorizontal, Lock, MessageSquare, Share2, Chevr
 import { useLanguage } from "@/lib/LanguageContext";
 import { LIVE_GAMES } from "@/lib/games";
 import SocialLinks from "@/components/SocialLinks";
+import AccountBanners from "@/components/AccountBanners";
 
 // Home screen for signed-in players: the game-style layout from the final mockup.
 // Home.tsx keeps all the background logic (music, daily bonus, wallet sync) and
@@ -53,6 +54,8 @@ export default function GameHome({ playerName, playerImage, marbles, points, isM
   return (
     <div className="min-h-screen" data-testid="screen-game-home">
       <div className="max-w-[480px] md:max-w-[640px] lg:[zoom:1.3] mx-auto px-3 md:px-6 pt-4 md:pt-10 pb-4 flex flex-col gap-3 md:gap-5">
+        <AccountBanners />
+
         {/* Top bar */}
         <div className="flex items-center gap-2 h-11">
           <Link

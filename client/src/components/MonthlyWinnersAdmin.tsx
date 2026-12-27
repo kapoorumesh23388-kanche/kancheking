@@ -171,8 +171,8 @@ export default function MonthlyWinnersAdmin({ call }: { call: Call }) {
           </div>
           <p className="text-xs text-muted-foreground">
             Only completed games count (a game left in the middle never counts). Most wins in the month wins the
-            category; a tie is settled randomly. One player can win only one category per month. The same two
-            players can give each other at most 3 counted wins a month.
+            category; a tie is settled randomly. One player can win only one category per month. There is no
+            limit on how many games a player wins against the same opponent.
           </p>
 
           {data?.categories.map((c) => (

@@ -12,10 +12,12 @@ import { checkAndClaimDailyLoginBonus, initializeDailyRewards } from "@/lib/rewa
 import { syncWalletFromServer } from "@/lib/marbleStorage";
 import GameHome from "@/pages/GameHome";
 import DownloadApp, { PLAY_STORE_URL } from "@/components/DownloadApp";
+import AgeConfirmDialog from "@/components/AgeConfirmDialog";
 
 export default function Home() {
   const { language, setLanguage } = useLanguage();
   const [, setLocation] = useLocation();
+  const [ageOpen, setAgeOpen] = useState(false);
   const isLoggedIn = !!localStorage.getItem("userId");
 
   const handlePlayAsGuest = () => {
@@ -218,26 +220,29 @@ export default function Home() {
         </div>
 
         <div className="flex flex-col items-center gap-3 w-full">
-          <Link href="/kanchey-king" className="w-full flex justify-center">
+          <div className="w-full flex justify-center">
             <Button
+              onClick={() => setAgeOpen(true)}
               className={`bg-gradient-to-r from-[#F5B82E] to-[#2BD36B] hover:from-[#F5B82E]/90 hover:to-[#2BD36B]/90 text-[#1a1204] px-6 md:px-15 py-3 md:py-8 font-bold rounded-full shadow-[0_5px_20px_rgba(0,217,255,0.3)] hover:shadow-[0_8px_25px_rgba(0,217,255,0.4)] hover:-translate-y-1 transition-all uppercase tracking-wider flex items-center justify-center gap-2 md:gap-3 h-12 md:h-24 text-sm md:text-3xl lang-${language}`}
               data-testid="button-start-game"
               lang={language}
             >
               <span className="text-xl md:text-4xl">🎮</span> <span>{t('startGame', language)}</span>
             </Button>
-          </Link>
+          </div>
           {!isLoggedIn && (
             <button
-              onClick={handlePlayAsGuest}
-              data-testid="button-play-as-guest"
+              onClick={() => setLocation("/onboarding")}
+              data-testid="button-login-existing"
               className="text-[#00D9FF]/80 hover:text-[#00D9FF] text-sm md:text-base underline underline-offset-4 transition-colors"
             >
-              Play as Guest (vs AI only, no account needed)
+              I already have an account (log in with email)
             </button>
           )}
         </div>
       </div>
+
+      <AgeConfirmDialog open={ageOpen} onOpenChange={setAgeOpen} onStarted={() => setLocation("/")} />
 
       <DownloadApp />
 

@@ -70,7 +70,10 @@ export function handleNewConnection(ws: WebSocket) {
         }));
         
       } else if (message.type === "get_online_players") {
-        const players = Array.from(onlinePlayers.values())
+        // Visitors who have not started playing yet only have a temporary id ("player_<time>").
+        // They have no account, so they are not shown (and cannot be challenged).
+        const realPlayers = Array.from(onlinePlayers.values()).filter(p => !String(p.playerId).startsWith("player_"));
+        const players = realPlayers
           .filter(p => p.playerId !== message.playerId)
           .map(p => ({
             id: p.playerId,
@@ -83,7 +86,7 @@ export function handleNewConnection(ws: WebSocket) {
         ws.send(JSON.stringify({
           type: "online_players",
           playerId: message.playerId,
-          data: { players, total: onlinePlayers.size }
+          data: { players, total: realPlayers.length }
         }));
         
       } else if (message.type === "challenge") {

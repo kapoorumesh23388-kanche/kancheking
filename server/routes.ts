@@ -2346,6 +2346,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ------------------------------------------------------------------
+  // Play without an email: a player gets an account (id + display name) the moment they tap
+  // "Play Now" and confirm they are 18+. Email + date of birth are asked later, only when they
+  // want to claim a gift or redeem points (see /api/account/attach).
+  // ------------------------------------------------------------------
+  const anonRate = new Map<string, { n: number; t: number }>();
+  app.post("/api/account/anon", async (req, res) => {
+    try {
+      const ip = String((req.headers["x-forwarded-for"] as string) || req.socket.remoteAddress || "x").split(",")[0].trim();
+      const now = Date.now();
+      const rec = anonRate.get(ip);
+      if (rec && now - rec.t < 3600_000) {
+        if (rec.n >= 15) return res.status(429).json({ error: "Too many new players from this network. Please try again later." });
+        rec.n++;
+      } else {
+        anonRate.set(ip, { n: 1, t: now });
+      }
+      const userId = String(req.body?.userId || "");
+      if (!/^player-\d{10,15}-[a-z0-9]{5,12}$/.test(userId)) return res.status(400).json({ error: "Invalid player id" });
+      let user: any = await storage.getUser(userId);
+      if (!user) user = await storage.createUser({ username: userId, password: "guest" } as any, undefined, userId);
+      let name = String(user.displayName || "").trim();
+      if (!name) {
+        name = `Player${1000 + Math.floor(Math.random() * 9000)}`;
+        await storage.updateUserProfile(userId, { displayName: name } as any);
+      }
+      res.json({ success: true, userId, displayName: name });
+    } catch (error) {
+      console.error("Anonymous account error:", error);
+      res.status(500).json({ error: "Could not start the game. Please try again." });
+    }
+  });
+
+  // Attach a verified email + date of birth (18+) to an existing (email-less) account.
+  app.post("/api/account/attach", async (req, res) => {
+    try {
+      const { userId, email, otp, displayName, dateOfBirth, gender } = req.body || {};
+      if (!userId || !email || !otp || !displayName || !dateOfBirth) {
+        return res.status(400).json({ error: "Name, email, OTP and date of birth are required" });
+      }
+      const user: any = await storage.getUser(String(userId));
+      if (!user) return res.status(404).json({ error: "Player not found" });
+      const dob = new Date(dateOfBirth);
+      if (isNaN(dob.getTime())) return res.status(400).json({ error: "Invalid date of birth" });
+      const today = new Date();
+      let age = today.getFullYear() - dob.getFullYear();
+      const md = today.getMonth() - dob.getMonth();
+      if (md < 0 || (md === 0 && today.getDate() < dob.getDate())) age--;
+      if (age < 18) return res.status(403).json({ error: "You must be 18 or older to claim gifts or redeem points." });
+      const emailKey = String(email).trim().toLowerCase();
+      if (!verifyLoginOTP(emailKey, String(otp))) return res.status(400).json({ error: "Invalid or expired OTP" });
+      const existing: any = await storage.getUserByEmail(emailKey);
+      if (existing && existing.id !== userId) {
+        // That email already has an account: move this device to it.
+        return res.json({ success: true, existing: true, userId: existing.id, displayName: existing.displayName || existing.username });
+      }
+      const name = String(displayName).trim().slice(0, 40);
+      await storage.updateUserProfile(String(userId), { email: emailKey, displayName: name, gender: gender || user.gender || "boy" } as any);
+      await storage.updateUserOnboarding(String(userId), { displayName: name, dateOfBirth, isAgeVerified: true } as any);
+      res.json({ success: true, existing: false, userId, displayName: name });
+    } catch (error) {
+      console.error("Attach account error:", error);
+      res.status(500).json({ error: "Could not verify. Please try again." });
+    }
+  });
+
   // Complete signup for a brand-new player logging in via mobile number.
   // Mirrors /api/auth/complete-signup but keyed on phone instead of email.
   app.post("/api/auth/mobile/complete-signup", async (req, res) => {
