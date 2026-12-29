@@ -61,8 +61,8 @@ export default function TermsAndConditions() {
             <h2 className="text-2xl font-bold text-primary mb-4">4. Marbles — What Counts Where</h2>
             <ul className="space-y-3 text-gray-200">
               <li className="flex gap-3"><span className="text-primary">•</span><span>Every new account starts with 150 free marbles to play with.</span></li>
-              <li className="flex gap-3"><span className="text-primary">•</span><span><strong>PvP Win Marbles</strong> — earned only by beating other real players — are the ones that count toward tournament eligibility and your leaderboard rank.</span></li>
-              <li className="flex gap-3"><span className="text-primary">•</span><span>Marbles earned by beating the AI, watching ads, or converting Reward Points are great for continuing to play, but they don't move your leaderboard rank or unlock tournament entry.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>PvP Win Marbles (marbles you earn only by beating other real players) are the ones that decide your leaderboard rank.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Marbles earned by beating the AI, watching ads, or converting Reward Points are great for continuing to play and can be used to enter tournaments, but they don't move your leaderboard rank.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>None of this has any real-world money value. Marbles can't be bought with cash and can't be cashed out.</span></li>
             </ul>
           </section>
@@ -80,21 +80,23 @@ export default function TermsAndConditions() {
           <section>
             <h2 className="text-2xl font-bold text-primary mb-4">6. Tournaments</h2>
             <ul className="space-y-3 text-gray-200">
-              <li className="flex gap-3"><span className="text-primary">•</span><span>Entering a tournament costs 250 PvP Win Marbles — this comes only from marbles won against real players, nothing else.</span></li>
-              <li className="flex gap-3"><span className="text-primary">•</span><span>Whatever you win from opponents during the tournament stays in your account regardless of how far you go.</span></li>
-              <li className="flex gap-3"><span className="text-primary">•</span><span>The tournament winner receives the full accumulated entry pool as marbles, plus a flat 2,500 Reward Points.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>A tournament has 2, 4, 8 or 16 players. Entering costs a fixed number of marbles that depends on the tournament you choose (250, 500, 750, 1,000 or 1,500). The entry fee is taken from your marble balance when you join, so you need that many marbles available.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Matches inside a tournament are played for the tournament result, not for the marbles in your wallet.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>The tournament winner receives the full prize pool (all the entry fees together) as marbles, plus Reward Points equal to the prize pool minus their own entry fee. Winning a tournament can also earn a partner voucher (see section 16).</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>You can leave a tournament and get your entry fee back only while it has not started. Once it has started, the entry fee cannot be refunded.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span><strong>Example:</strong> two players join a 2-player tournament with a 250 marble entry fee, so the prize pool is 500 marbles. A player who had 500 marbles has 250 left after joining. If that player wins, they receive the 500 marble prize pool and end up with 750 marbles, plus 250 Reward Points (the 500 prize pool minus their own 250 entry fee). The other player simply loses their 250 entry fee. In a bigger tournament the prize pool and the Reward Points are bigger, because they depend on how many players join.</span></li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-2xl font-bold text-primary mb-4">7. Reward Points</h2>
             <ul className="space-y-3 text-gray-200">
-              <li className="flex gap-3"><span className="text-primary">•</span><span><strong>Daily login:</strong> +20 points just for showing up each day.</span></li>
-              <li className="flex gap-3"><span className="text-primary">•</span><span><strong>Active play:</strong> +30 points after 30 minutes of genuinely playing (completing rounds — not just leaving the tab open), and +50 more at the one-hour mark. This keeps repeating every half hour you're actively playing.</span></li>
-              <li className="flex gap-3"><span className="text-primary">•</span><span><strong>Beating the AI:</strong> +25 points each time.</span></li>
-              <li className="flex gap-3"><span className="text-primary">•</span><span><strong>Winning a PvP match:</strong> +25 points; losing one costs 5 points from that match's tally.</span></li>
-              <li className="flex gap-3"><span className="text-primary">•</span><span><strong>Monthly #1 on the leaderboard:</strong> +500 points, awarded to whoever holds rank #1 at the start of the month.</span></li>
-              <li className="flex gap-3"><span className="text-primary">•</span><span><strong>Winning a tournament:</strong> +2,500 points.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Daily login: +20 points just for showing up each day.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Active play: +30 points after 30 minutes of genuinely playing (completing rounds, not just leaving the tab open), and +50 points at the one-hour mark. After that you earn +30 points for every further half hour of active play.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Beating the AI: +25 points each time.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>PvP rounds: every round you win adds 5 points and every round you lose takes away 5 points.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Monthly #1 on the leaderboard: +500 points, awarded to whoever holds rank #1 at the start of the month.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Winning a tournament: Reward Points equal to the prize pool minus your own entry fee (see section 6).</span></li>
             </ul>
           </section>
 
@@ -119,7 +121,7 @@ export default function TermsAndConditions() {
           <section>
             <h2 className="text-2xl font-bold text-primary mb-4">10. Shop & Redeeming Rewards</h2>
             <ul className="space-y-3 text-gray-200">
-              <li className="flex gap-3"><span className="text-primary">•</span><span><strong>Goodies and vouchers:</strong> Goodies and vouchers will be added to the catalog only after Kanche King reaches 10,000 downloads on Google Play (when our Google Play listing shows 10K+ downloads). Until then, you keep earning Reward Points and can convert them into marbles in the Shop at any time. We will announce in the app and on this page when goodies and vouchers are added.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span><strong>Goodies and vouchers from Kanche King:</strong> Goodies and vouchers will be added to the catalog only after Kanche King reaches 10,000 downloads on Google Play (when our Google Play listing shows 10K+ downloads). Until then, you keep earning Reward Points and can convert them into marbles in the Shop at any time. We will announce in the app and on this page when goodies and vouchers are added. Partner vouchers (see section 16) work separately and are not affected.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>Reward Points can be converted into marbles at fixed rates directly in the Shop.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>Premium catalog items, refreshed periodically by the admin team, can be redeemed with Reward Points — this requires confirming a one-time code sent to your email before the redemption goes through.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>Everything in the Shop runs on Reward Points and marbles only. There is no way to spend real money in Kanche King.</span></li>
@@ -182,6 +184,17 @@ export default function TermsAndConditions() {
               <li className="flex gap-3"><span className="text-primary">•</span><span>We may adjust rules, rewards, or the catalog as the game evolves — this page will always reflect the current version.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>Reward Points and marbles exist only inside Kanche King. They can't be transferred, sold, or withdrawn as cash.</span></li>
               <li className="flex gap-3"><span className="text-primary">•</span><span>Playing Kanche King means you're agreeing to the terms on this page.</span></li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-primary mb-4">16. Partner Vouchers (Brand Offers)</h2>
+            <ul className="space-y-3 text-gray-200">
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Some wins can earn a partner voucher: fully defeating another player in Challenge Friend or Random Players, winning a tournament, and every third time you fully defeat the AI in one calendar day.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Partner vouchers are discount offers or codes from other brands. They are not made, sold or paid for by Kanche King, and the brand's own terms apply (for example minimum spend and expiry date).</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Offers can change or end at any time, an offer may not always be available when you win, and a partner voucher has no cash value. Any time limit to use or claim a voucher is shown in your Profile.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>When you use a partner link, Kanche King may earn a small commission from the brand, at no extra cost to you.</span></li>
+              <li className="flex gap-3"><span className="text-primary">•</span><span>Partner vouchers are separate from the goodies and vouchers that Kanche King itself offers (sections 10, 13 and 14), which start only after 10,000 downloads on Google Play.</span></li>
             </ul>
           </section>
         </div>

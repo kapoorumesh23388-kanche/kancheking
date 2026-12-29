@@ -113,43 +113,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/marbles/purchase", async (req, res) => {
-    try {
-      const { userId, marblesAmount, transactionId } = req.body;
-      
-      const user = await storage.getUser(userId);
-      if (!user) {
-        return res.status(404).json({ error: "User not found" });
-      }
-
-      // Check age verification
-      if (!user.isAgeVerified) {
-        return res.status(403).json({ 
-          error: "Age verification required", 
-          message: "You must be 15+ years old to purchase marbles" 
-        });
-      }
-
-      const newMarbles = user.marbles + marblesAmount;
-      const newPurchasedMarbles = user.purchasedMarbles + marblesAmount;
-      const newEarnedMarbles = user.earnedMarbles + marblesAmount;
-      
-      await storage.updateUserMarbles(userId, newMarbles);
-      // Also track purchased marbles separately
-      await storage.addEarnedMarbles(userId, marblesAmount);
-      
-      await storage.recordTransaction({
-        userId,
-        amount: marblesAmount,
-        type: "purchase",
-        description: `Purchased ${marblesAmount} marbles`,
-        transactionId: transactionId || null,
-      });
-
-      res.json({ marbles: newMarbles, purchasedMarbles: newPurchasedMarbles, earnedMarbles: newEarnedMarbles, success: true });
-    } catch (error) {
-      res.status(500).json({ error: "Purchase failed" });
-    }
+  app.post("/api/marbles/purchase", async (_req, res) => {
+    // Disabled: marbles cannot be bought. This route used to add marbles without any payment check.
+    res.status(410).json({ error: "Marble purchases are not available." });
   });
 
   app.post("/api/tournament/check-eligibility", async (req, res) => {

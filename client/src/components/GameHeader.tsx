@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/LanguageContext";
 import { setMainSoundOn, setMainVolume, isVoiceOn, setVoiceOn } from "@/lib/mainSound";
 import { Settings, User, ArrowLeft, Upload, Globe, HelpCircle, MessageCircle, Volume2, Volume1, VolumeX } from "lucide-react";
 import { switchBGM, startBGM, stopBGM, isBGMEnabled, initAudioSettings, setMasterVolume, setSfxEnabled, setMusicEnabledFlag, playSfxMarbleClick, type BGMTheme } from "@/lib/soundSystem";
@@ -30,7 +31,8 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
   const [showGameInfo, setShowGameInfo] = useState(false);
   const [playerName, setPlayerName] = useState(() => localStorage.getItem("playerDisplayName") || "Rajesh Kumar");
   const [profilePic, setProfilePic] = useState<string | null>(() => localStorage.getItem("playerProfileImageUpdate"));
-  const [language, setLanguage] = useState<"en" | "hi">("en");
+  // The app-wide language (same one the game screens and voice announcements read).
+  const { language, setLanguage } = useLanguage();
   const [totalMarbles, setTotalMarbles] = useState(150);
   const [gamesPlayed, setGamesPlayed] = useState(0);
   const [gamesWon, setGamesWon] = useState(0);
@@ -51,7 +53,6 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
 
   useEffect(() => {
     const syncFromStorage = () => {
-      const savedLanguage = localStorage.getItem("language") as "en" | "hi" | null;
       const savedSound = localStorage.getItem("soundEnabled");
       const savedMusic = localStorage.getItem("musicEnabled");
       const savedNotifications = localStorage.getItem("notificationsEnabled");
@@ -59,7 +60,6 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
       const savedDisplayName = localStorage.getItem("playerDisplayName");
       const savedProfilePic = localStorage.getItem("playerProfileImageUpdate");
 
-      if (savedLanguage) setLanguage(savedLanguage);
       setSoundEnabled(savedMusic !== "false");
       setVoiceEnabled(isVoiceOn());
       if (savedMusic !== null) setMusicEnabled(savedMusic === "true");
@@ -127,7 +127,6 @@ export default function GameHeader({ hideBar = false }: { hideBar?: boolean }) {
 
   const handleLanguageChange = (newLang: "en" | "hi") => {
     setLanguage(newLang);
-    localStorage.setItem("language", newLang);
   };
 
   // "Music" switch = the speaker icon on Home. Voice announcements have their own switch.
