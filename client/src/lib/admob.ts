@@ -268,6 +268,31 @@ export async function maybeShowInterstitial(): Promise<void> {
   }
 }
 
+/**
+ * Shown automatically right after the player closes the spin wheel (a full game was just won).
+ * This is a normal interstitial at a natural break, so no button is needed. It is shown at most
+ * once a minute and shares the "last shown" clock with maybeShowInterstitial(), so a player
+ * never gets two ads back to back. Never throws.
+ */
+const AFTER_WIN_MIN_GAP_MS = 60_000;
+export async function showInterstitialAfterWin(): Promise<void> {
+  if (!isAdMobAvailable()) return;
+  if (Date.now() - readNum(K_LAST) < AFTER_WIN_MIN_GAP_MS) return;
+  if (!interstitialReady) await prepareInterstitial();
+  if (!interstitialReady) return;
+  try {
+    const { AdMob } = await loadModule();
+    interstitialReady = false;
+    writeNum(K_GAMES, 0);
+    writeNum(K_LAST, Date.now());
+    await AdMob.showInterstitial();
+  } catch (e) {
+    console.log("[AdMob] showInterstitialAfterWin failed:", e);
+  } finally {
+    void prepareInterstitial();
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 5) Rewarded video (Shop -> Watch Ads)
 // ---------------------------------------------------------------------------

@@ -46,7 +46,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { RotateCcw, Home } from "lucide-react";
 import MarbleBattleBottles from "@/components/MarbleBattleBottles";
-import { maybeShowInterstitial, isAdMobAvailable, showRewardedAd } from "@/lib/admob";
+import { maybeShowInterstitial, isAdMobAvailable, showRewardedAd, showInterstitialAfterWin } from "@/lib/admob";
 
 type GamePhase = "selecting" | "guessing" | "revealing" | "result";
 
@@ -864,6 +864,7 @@ export default function GamePlay() {
         userId={localStorage.getItem("userId") || ""}
         onClose={async () => {
           setShowSpinWheel(false);
+          void showInterstitialAfterWin();
           setPlayer2Marbles(nextAiLevel);
           setPhase("selecting");
           setSelectedMarbleIds([]);

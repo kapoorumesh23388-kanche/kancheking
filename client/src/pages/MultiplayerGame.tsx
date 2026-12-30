@@ -30,7 +30,7 @@ import {
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import MarbleBattleBottles from "@/components/MarbleBattleBottles";
-import { maybeShowInterstitial } from "@/lib/admob";
+import { maybeShowInterstitial, showInterstitialAfterWin, showRewardedAd, isAdMobAvailable } from "@/lib/admob";
 import {
   initializeDailyRewards,
   updatePlaytime,
@@ -148,6 +148,10 @@ export default function MultiplayerGame() {
   const lastRoundResultAtRef = useRef<number>(0);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showSpinWheel, setShowSpinWheel] = useState(false);
+  // "You lost" screen (Android app only): offers an OPTIONAL rewarded ad for +25 marbles.
+  const [showLossDialog, setShowLossDialog] = useState(false);
+  const [lossBusy, setLossBusy] = useState(false);
+  const sawResultRef = useRef(false);
 
   // Drives the marble bottle transfer animation — a new triggerKey (via
   // Date.now()) plays it once per round result; transferAnim is cleared
@@ -220,6 +224,45 @@ export default function MultiplayerGame() {
       }
     }
   }, [isMusicEnabled]);
+
+  // The player ran out of marbles after really playing: show the comeback offer (never a forced ad).
+  useEffect(() => {
+    if (gameResult) sawResultRef.current = true;
+  }, [gameResult]);
+  useEffect(() => {
+    if (
+      myMarbles <= 0 && sawResultRef.current && opponentConnected && !showCelebration &&
+      !showLossDialog && !roomCode?.startsWith("TOUR_") && isAdMobAvailable()
+    ) {
+      setShowLossDialog(true);
+    }
+  }, [myMarbles, opponentConnected, showCelebration, showLossDialog, roomCode]);
+
+  const watchComebackAd = async () => {
+    setLossBusy(true);
+    try {
+      const result = await showRewardedAd();
+      if (result === "unavailable") {
+        toast({ title: "No ad available right now", description: "Please try again in a little while." });
+        return;
+      }
+      if (result !== "rewarded") {
+        toast({ title: "Ad closed early", description: "Watch the full ad to get the marbles.", variant: "destructive" });
+        return;
+      }
+      const uid = localStorage.getItem("userId") || playerId;
+      const res = await fetch("/api/ads/comeback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: uid }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not add the marbles");
+      setMyMarbles(data.marbles);
+      setShowLossDialog(false);
+      toast({ title: `+${data.marblesAwarded} marbles`, description: "Good luck on the comeback!" });
+    } catch (e: any) {
+      toast({ title: "Error", description: e?.message || "Could not add the marbles", variant: "destructive" });
+    } finally {
+      setLossBusy(false);
+    }
+  };
 
   // Show celebration when opponent loses all marbles
   useEffect(() => {
@@ -1092,6 +1135,22 @@ export default function MultiplayerGame() {
         </div>
       </div>
 
+      {/* You lost - optional comeback offer */}
+      <Dialog open={showLossDialog} onOpenChange={setShowLossDialog}>
+        <DialogContent className="max-w-sm" data-testid="dialog-you-lost">
+          <DialogHeader>
+            <DialogTitle>You ran out of marbles</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">Watch a short ad to get +25 marbles and jump back into the game.</p>
+          <Button className="w-full font-bold" onClick={watchComebackAd} disabled={lossBusy} data-testid="button-comeback-ad">
+            {lossBusy ? "Loading ad..." : "Watch ad: +25 marbles"}
+          </Button>
+          <Button variant="outline" className="w-full" onClick={() => { setShowLossDialog(false); setLocation("/modes"); }} data-testid="button-comeback-no">
+            No thanks
+          </Button>
+        </DialogContent>
+      </Dialog>
+
       {/* Celebration Dialog - Opponent Defeated */}
       <Dialog open={showCelebration} onOpenChange={setShowCelebration}>
         <DialogContent className="bg-gradient-to-b from-primary/30 to-black border-4 border-primary max-w-md">
@@ -1163,6 +1222,7 @@ export default function MultiplayerGame() {
         userId={playerId}
         onClose={async () => {
           setShowSpinWheel(false);
+          void showInterstitialAfterWin();
           setOpponentMarbles(150);
           setPhase("selecting");
           setSelectedMarbleIds([]);

@@ -477,6 +477,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // PvP "comeback" bonus: after losing all marbles a player may watch a rewarded ad for +25 marbles.
+  // At most 5 a day per player (enforced here, so clearing the phone's data does not bypass it).
+  app.post("/api/ads/comeback", async (req, res) => {
+    try {
+      const userId = String(req.body?.userId || "");
+      if (!userId) return res.status(400).json({ error: "Invalid request" });
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ error: "User not found" });
+      const today = todayDateString();
+      let slot: string | null = null;
+      for (let i = 1; i <= 5; i++) {
+        if (!(await storage.hasClaimedAdToday(userId, `comeback${i}`, today))) { slot = `comeback${i}`; break; }
+      }
+      if (!slot) return res.status(400).json({ error: "You have used all your comeback bonuses for today. Come back tomorrow!" });
+      const marblesAwarded = 25;
+      await storage.recordAdClaim(userId, slot, today, marblesAwarded);
+      const updated = await storage.adjustWallet(userId, marblesAwarded, 0);
+      if (!updated) return res.status(404).json({ error: "User not found" });
+      res.json({ success: true, marbles: updated.marbles, marblesAwarded });
+    } catch (error) {
+      console.error("Comeback ad error:", error);
+      res.status(500).json({ error: "Failed to add the comeback bonus" });
+    }
+  });
+
   // --- Tournament: shared helper ---
   // Shuffles all registered participants and creates round-1 matches.
   // Called both from the manual /start endpoint and automatically from
