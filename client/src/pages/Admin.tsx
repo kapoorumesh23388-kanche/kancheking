@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Plus, Trash2, Loader2, LogOut, Settings, Pencil, Users, TrendingUp, BarChart3, Clock, Eye, DollarSign, Newspaper } from "lucide-react";
 import BlogManagementSection from "@/components/BlogManagementSection";
 import SocialLinksAdmin from "@/components/SocialLinksAdmin";
+import GrantMarblesAdmin from "@/components/GrantMarblesAdmin";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
@@ -325,6 +326,8 @@ export default function Admin() {
         )}
 
         <SocialLinksAdmin />
+
+        <GrantMarblesAdmin />
 
         {/* Blog Management */}
         {showBlogManagement && (

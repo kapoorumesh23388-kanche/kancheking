@@ -860,6 +860,59 @@ function registerMonthlyRoutes(app: Express): void {
     }
   });
 
+  // --- Admin: find a player and give them marbles (goes through the server so its cache stays correct) ---
+  app.get("/api/admin/players/find", async (req, res) => {
+    try {
+      if (!requireAdmin(req, res)) return;
+      const q = String(req.query.q || "").trim();
+      if (q.length < 2) return res.json({ players: [] });
+      const like = `%${q}%`;
+      const r = await pool.query(
+        `SELECT id, display_name, username, email, marbles, points, games_played, created_at
+           FROM users WHERE id = $1 OR display_name ILIKE $2 OR username ILIKE $2 OR email ILIKE $2
+          ORDER BY created_at DESC LIMIT 15`,
+        [q, like],
+      );
+      res.json({
+        players: r.rows.map((u: any) => ({
+          id: u.id, displayName: u.display_name || u.username, email: u.email || "", marbles: u.marbles,
+          points: u.points, gamesPlayed: u.games_played, createdAt: u.created_at, playerCode: playerCode(u.id),
+        })),
+      });
+    } catch (error) {
+      console.error("[admin] find player failed:", error);
+      res.status(500).json({ error: "Search failed" });
+    }
+  });
+
+  app.post("/api/admin/players/grant-marbles", async (req, res) => {
+    try {
+      if (!requireAdmin(req, res)) return;
+      await ensureTables();
+      const userId = String(req.body?.userId || "");
+      const amount = Math.round(Number(req.body?.amount));
+      const note = String(req.body?.note || "").trim().slice(0, 200);
+      if (!userId) return res.status(400).json({ error: "Choose a player first" });
+      if (!(amount >= 1 && amount <= 100000)) return res.status(400).json({ error: "Amount must be between 1 and 100,000" });
+      const before: any = await storage.getUser(userId);
+      if (!before) return res.status(404).json({ error: "Player not found" });
+      const updated: any = await storage.adjustWallet(userId, amount, 0);
+      if (!updated) return res.status(500).json({ error: "Could not update the wallet" });
+      try {
+        await pool.query(
+          `INSERT INTO marble_transactions (user_id, amount, type, description) VALUES ($1, $2, 'admin_grant', $3)`,
+          [userId, amount, note || "Added by admin"],
+        );
+      } catch (logError) {
+        console.error("[admin] marble log failed (the marbles were still added):", logError);
+      }
+      res.json({ ok: true, name: updated.displayName || updated.username, before: before.marbles, after: updated.marbles });
+    } catch (error) {
+      console.error("[admin] grant marbles failed:", error);
+      res.status(500).json({ error: "Could not add the marbles" });
+    }
+  });
+
   app.post("/api/admin/lucky/auto-settings", async (req, res) => {
     try {
       if (!requireAdmin(req, res)) return;
